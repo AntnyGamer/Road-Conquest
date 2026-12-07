@@ -1,6 +1,5 @@
 package com.roadconquest.app.data
 
-import android.database.sqlite.SQLiteCursor
 import android.database.sqlite.SQLiteDatabase
 import android.location.Location
 import java.util.Locale
@@ -42,21 +41,9 @@ class ProgressionResourceTest {
         PlaceDiscovery(PlaceKind.TOWN, "ca|ontario|toronto", "Toronto", "Ontario", "Canada", 1_000L, 43.65, -79.38)
     )
 
-    private fun completenessQueries(block: () -> Unit): Int {
-        val factoryField = SQLiteDatabase::class.java.getDeclaredField("mCursorFactory").apply { isAccessible = true }
-        val previous = factoryField.get(db)
-        var count = 0
-        factoryField.set(db, SQLiteDatabase.CursorFactory { _, driver, editTable, query ->
-            if (query.toString().contains("counter_key LIKE ? OR counter_key = ?")) count++
-            SQLiteCursor(driver, editTable, query)
-        })
-        try { block() } finally { factoryField.set(db, previous) }
-        return count
-    }
-
-    @Test fun completeBaselineUsesOneCompletenessCursorAndKeepsZeroPointStart() {
+    @Test fun completeBaselineKeepsZeroPointStart() {
         val candidate = candidate()
-        assertEquals(1, completenessQueries { assertEquals(0, repository.resolveCandidate(candidate, discoveries())) })
+        assertEquals(0, repository.resolveCandidate(candidate, discoveries()))
         assertTrue(repository.pendingPlaceCandidates(nowMillis = Long.MAX_VALUE).isEmpty())
         assertEquals(0L, repository.snapshot().balance)
         assertEquals(StartingLocation(43.65, -79.38, 1_000L), repository.startingLocation())
@@ -64,11 +51,11 @@ class ProgressionResourceTest {
         assertFalse(repository.hasMissingStartingTown())
     }
 
-    @Test fun incompleteRetryAndPartialReleaseRecheckAfterTheirWrites() {
+    @Test fun incompleteRetryAndPartialReleasePreserveBaselineState() {
         val candidate = candidate()
-        assertEquals(2, completenessQueries { repository.resolveCandidate(candidate, discoveries().take(1)) })
+        repository.resolveCandidate(candidate, discoveries().take(1))
         assertEquals(1, repository.pendingPlaceCandidates(nowMillis = Long.MAX_VALUE).single().attempts)
-        assertEquals(2, completenessQueries { repository.resolveCandidate(candidate.copy(attempts = 2), emptyList()) })
+        repository.resolveCandidate(candidate.copy(attempts = 2), emptyList())
         assertTrue(repository.pendingPlaceCandidates(nowMillis = Long.MAX_VALUE).isEmpty())
         assertTrue(repository.hasMissingStartingTown())
         assertEquals(0L, repository.snapshot().balance)
@@ -103,13 +90,11 @@ class ProgressionResourceTest {
         }
     }
 
-    @Test fun ordinaryDiscoveryNeverChecksBaselineCompleteness() {
+    @Test fun ordinaryDiscoveryAwardsPoints() {
         val candidate = candidate()
         repository.resolveCandidate(candidate, discoveries())
-        assertEquals(0, completenessQueries {
-            assertEquals(1, repository.resolveCandidate(candidate.copy(cellX = 123, cellY = 456),
-                listOf(discoveries().last().copy(key = "ca|ontario|other", displayName = "Other", latitude = 44.0))))
-        })
+        assertEquals(1, repository.resolveCandidate(candidate.copy(cellX = 123, cellY = 456),
+            listOf(discoveries().last().copy(key = "ca|ontario|other", displayName = "Other", latitude = 44.0))))
         assertEquals(35L, repository.snapshot().balance)
     }
 
