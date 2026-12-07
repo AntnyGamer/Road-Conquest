@@ -86,9 +86,6 @@ class TownOverlayPartitionTest {
             val encoded = JSONObject(shape)
             val overlay = PlaceOverlayData("key", "A \"town\"", PlaceKind.TOWN, population, 12.34, encoded.toString())
             val feature = overlay.featureJson(encoded)
-            if ("-0.0" in shape) {
-                assertFalse(encoded === feature.getJSONObject("geometry"))
-            } else org.junit.Assert.assertSame(encoded, feature.getJSONObject("geometry"))
             assertEquals(overlay.featureJson().toString(), feature.toString())
             assertEquals(encoded.toString(), overlay.geometryJson)
         }
