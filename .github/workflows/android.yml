@@ -136,14 +136,14 @@ jobs:
         run: |
           set -euo pipefail
           maplibre_version=$(sed -n 's/.*org\.maplibre\.gl:android-sdk-opengl:\([^"]*\).*/\1/p' app/build.gradle.kts)
-          if [ "$maplibre_version" != "13.7.1" ]; then
+          if [ "$maplibre_version" != "13.8.0" ]; then
             echo "::error::Update the pinned MapLibre symbol archive/checksum for version $maplibre_version."
             exit 1
           fi
           symbols_archive="$RUNNER_TEMP/maplibre-opengl-release-symbols.tar.gz"
-          symbols_url="https://github.com/maplibre/maplibre-native/releases/download/android-v13.7.1/debug-symbols-maplibre-android-opengl-release-android-v13.7.1.tar.gz"
+          symbols_url="https://github.com/maplibre/maplibre-native/releases/download/android-v13.8.0/debug-symbols-maplibre-android-opengl-release-android-v13.8.0.tar.gz"
           curl --fail --location --retry 3 --retry-delay 2 "$symbols_url" --output "$symbols_archive"
-          echo "204500f02610f496e5a668489c945f4c8e0a999978d5338a3f8123ac699870f0  $symbols_archive" | sha256sum -c -
+          echo "47b24923680d0606f6bba31159ac20aa83333ef7c25ce0f865d31b7deb537811  $symbols_archive" | sha256sum -c -
 
           symbols_dir="$RUNNER_TEMP/maplibre-symbols"
           rm -rf "$symbols_dir"
