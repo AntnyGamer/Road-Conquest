@@ -115,7 +115,9 @@ dependencies {
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
-    implementation("com.android.billingclient:billing:9.2.0")
+    // Billing 9.2.0 is advertised by lint but cannot be resolved from Google Maven yet.
+    //noinspection GradleDependency
+    implementation("com.android.billingclient:billing:9.1.0")
     implementation("com.vungle:vungle-ads:7.8.1")
     implementation("com.google.android.gms:play-services-ads-identifier:18.3.0")
     implementation("com.google.android.play:integrity:1.6.0")
