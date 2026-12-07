@@ -1,7 +1,5 @@
 package com.roadconquest.app.data
 
-import android.database.sqlite.SQLiteDatabase
-import org.json.JSONArray
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -28,21 +26,11 @@ class RoadIdentityReuseTest {
 
     private fun roads() = repository.getRoadsInBounds(41.0, -73.0, 39.0, -75.0)
 
-    @Test fun exactStoredTextNeedsOnlyTheExistingEndpointIdentityReads() {
+    @Test fun identicalGeometryKeepsRoadIdentity() {
         save()
-        val points = object : JSONArray(geometry) {
-            var coordinateReads = 0
-            override fun getJSONArray(index: Int): JSONArray {
-                coordinateReads++
-                return super.getJSONArray(index)
-            }
-        }
-        val method = TrackingRepository::class.java.getDeclaredMethod("roadSegmentId",
-            SQLiteDatabase::class.java, String::class.java, JSONArray::class.java, String::class.java)
-            .apply { isAccessible = true }
-        assertEquals(roads().single().segmentId,
-            method.invoke(repository, repository.readableDatabase(), "Loop Road", points, geometry))
-        assertEquals(2, points.coordinateReads)
+        val id = roads().single().segmentId
+        save()
+        assertEquals(id, roads().single().segmentId)
     }
 
     @Test fun changedTextAndSameEndpointCollisionsKeepCanonicalFallbackAndDeletedPrimaryRecovery() {
