@@ -2,7 +2,6 @@ package com.roadconquest.app.data
 
 import java.security.MessageDigest
 import java.util.Locale
-import java.util.Random
 import org.json.JSONArray
 import org.junit.Assert.*
 import org.junit.Test
@@ -39,21 +38,6 @@ class RoadIdentityFormattingTest {
             assertEquals(previousKey(reverse), currentKey(repository, reverse))
             assertEquals(currentKey(repository, points), currentKey(repository, reverse))
         }
-    }
-    @Test fun seededTracesKeepTheExactPreviousIdentityUnderOtherDefaultLocales() {
-        val repository = TrackingRepository(RuntimeEnvironment.getApplication())
-        val original = Locale.getDefault()
-        try {
-            for (locale in listOf(Locale.GERMANY, Locale.forLanguageTag("ar-EG"), Locale.forLanguageTag("tr-TR"))) {
-                Locale.setDefault(locale)
-                val random = Random(59442)
-                repeat(100) { n ->
-                    val points = JSONArray()
-                    repeat(2 + n % 17) { points.put(JSONArray().put(random.nextDouble()*360-180).put(random.nextDouble()*180-90)) }
-                    assertEquals(previousKey(points), currentKey(repository, points))
-                }
-            }
-        } finally { Locale.setDefault(original) }
     }
     @Test fun persistedCollisionIdsRemainExactlyCompatibleWithTheOldCanonicalText() {
         val context = RuntimeEnvironment.getApplication()

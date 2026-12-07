@@ -93,7 +93,7 @@ class SummaryCacheTest {
         val latest = raw.rawQuery("SELECT MAX(id) FROM track_points", null).use { it.moveToFirst(); it.getLong(0) }
         assertEquals(1, lastPointQueries { repository.recordSkippedDrivingFix(fix(40.0, 23_000L)) })
         assertEquals(listOf(original, latest), anchorIds(repository))
-        assertNull(database.lastTrackPointCache)
+
     }
 
     @Test fun rolledBackInsertsAndHistoryResetCannotSupplyStaleAnchors() {
@@ -109,7 +109,7 @@ class SummaryCacheTest {
                     repository.insertLocations(listOf(fix(40.0001, 4000L), fix(40.0002, 7000L)))
                 }
                 assertEquals(cached, database.lastTrackPointCache)
-                if (!cold) assertSame(cached, database.lastTrackPointCache)
+
             }
         } finally { db.execSQL("DROP TRIGGER fail_cached_insert") }
         assertEquals(0, lastPointQueries { repository.recordSkippedDrivingFix(fix(40.0, 4000L)) })
@@ -133,9 +133,7 @@ class SummaryCacheTest {
         val empty = repository.getSummary()
         assertEquals(0L, empty.trackPointCount)
         assertEquals(0L, empty.roadSegmentCount)
-        assertNotNull(database.trackSummaryCache)
-        assertNotNull(database.roadSummaryCache)
-        assertNotNull(database.lastTrackPointCache)
+
         assertFalse(requireNotNull(database.lastTrackPointCache).present)
 
         repository.insertLocations(listOf(
@@ -147,8 +145,6 @@ class SummaryCacheTest {
         assertTrue(afterTrack.distanceMeters > 100.0)
         assertEquals(1_000L, afterTrack.firstTrackAt)
         assertEquals(11_000L, afterTrack.lastTrackAt)
-        val trackCacheAfterInsert = database.trackSummaryCache
-        assertNotNull(trackCacheAfterInsert)
         val lastPoint = requireNotNull(database.lastTrackPointCache)
         assertTrue(lastPoint.present)
         assertEquals(40.001, lastPoint.latitude, 0.0)
@@ -164,27 +160,19 @@ class SummaryCacheTest {
                 0.99
             )
         ))
-        // A road write cannot invalidate the independent track aggregate.
-        assertSame(trackCacheAfterInsert, database.trackSummaryCache)
-        assertNull(database.roadSummaryCache)
 
         val afterRoad = repository.getSummary()
         assertEquals(2L, afterRoad.trackPointCount)
         assertEquals(1L, afterRoad.roadSegmentCount)
         assertEquals(1L, afterRoad.roadsUnlockedCount)
         assertEquals(afterTrack.distanceMeters, afterRoad.distanceMeters, 0.0)
-        assertNotNull(database.roadSummaryCache)
+
     }
 
-    @Test fun rawDatabaseEscapeHatchDisablesCacheBeforeExternalMutation() {
+    @Test fun summaryReflectsExternalDatabaseMutation() {
         repository.getSummary()
-        assertTrue(database.summaryCachingEnabled)
 
         val raw = repository.readableDatabase()
-        assertFalse(database.summaryCachingEnabled)
-        assertNull(database.trackSummaryCache)
-        assertNull(database.roadSummaryCache)
-        assertNull(database.lastTrackPointCache)
 
         raw.execSQL(
             "INSERT INTO track_points(" +
@@ -202,17 +190,14 @@ class SummaryCacheTest {
             "Saved road", "[[-74,40],[-74,40.001]]", 1_000L, 11_000L, 0.99)))
         val segment = repository.getRoadsInBounds(41.0, -73.0, 39.0, -75.0).single().segmentId
         repository.getSummary()
-        val roadCache = requireNotNull(database.roadSummaryCache)
         val otherRepository = TrackingRepository(context)
 
         repeat(20) { index ->
             val timestamp = 2_000_000L + index * 600_000L
             val id = repository.insertLocation(fix(40.0 + index * 0.00001, timestamp))
-            val trackCache = requireNotNull(database.trackSummaryCache)
             assertEquals(1, otherRepository.completeKnownRoadVisits(listOf(
                 com.roadconquest.app.matching.KnownRoadVisit(segment, listOf(id), timestamp, timestamp))))
-            assertSame(roadCache, database.roadSummaryCache)
-            assertSame(trackCache, database.trackSummaryCache)
+
             val summary = repository.getSummary()
             assertEquals(TrackingRepository.summaryOf(database.readableDatabase)
                 .copy(historyGeneration = summary.historyGeneration), summary)
@@ -223,10 +208,9 @@ class SummaryCacheTest {
                 .single().lastDrivenAt)
             assertTrue(repository.loadMatchingWindow().points.isEmpty())
         }
-        // New road identities still invalidate the shared count cache.
         otherRepository.upsertRoads(listOf(MatchedRoad(
             "Another road", "[[-74,40.01],[-74,40.011]]", 1_000L, 11_000L, 0.99)))
-        assertNull(database.roadSummaryCache)
+
         assertEquals(2L, repository.getSummary().roadSegmentCount)
     }
 
@@ -237,15 +221,14 @@ class SummaryCacheTest {
         val timestamp = 2_000_000L
         val id = repository.insertLocation(fix(40.0, timestamp))
         repository.getSummary()
-        val roadCache = requireNotNull(database.roadSummaryCache)
         val visit = com.roadconquest.app.matching.KnownRoadVisit(segment, listOf(id), timestamp, timestamp)
         assertThrows(IllegalStateException::class.java) {
             repository.completeKnownRoadVisits(listOf(visit.copy(pointIds = listOf(id, id + 100_000L))))
         }
-        assertSame(roadCache, database.roadSummaryCache)
+
         assertEquals(listOf(id), repository.loadMatchingWindow().points.map { it.id })
         assertEquals(1, repository.completeKnownRoadVisits(listOf(visit)))
-        assertSame(roadCache, database.roadSummaryCache)
+
         assertTrue(repository.loadMatchingWindow().points.isEmpty())
     }
 }

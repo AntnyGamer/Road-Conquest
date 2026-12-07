@@ -7,7 +7,6 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.lang.management.ManagementFactory
 import java.net.URL
 import java.net.URLConnection
 import java.net.URLStreamHandler
@@ -178,23 +177,6 @@ class ResponseDecodingTest {
         }
         assertEquals(0, config(json.toByteArray(), status = 503).readBytes)
         assertTrue(ServiceConfig.enabled("openfreemap"))
-    }
-
-    @Test fun accountResponseAllocationFixture() {
-        val bean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
-        bean.isThreadAllocatedMemoryEnabled = true
-        for (size in listOf(128, 4096, 65_536)) {
-            val body = "{\"username\":\"" + "x".repeat(size - 15) + "\"}"
-            assertEquals(size, body.toByteArray().size)
-            account(body.toByteArray())
-            repeat(50) { AccountClient.me("fixture") }
-            val rounds = LongArray(3) {
-                val start = bean.getThreadAllocatedBytes(Thread.currentThread().id)
-                repeat(20) { assertEquals(size - 15, AccountClient.me("fixture").username.length) }
-                bean.getThreadAllocatedBytes(Thread.currentThread().id) - start
-            }
-            println("RESPONSE_ALLOCATION sdk=${RuntimeEnvironment.getApiLevel()} bytes=$size calls=20 rounds=${rounds.contentToString()}")
-        }
     }
 
     companion object { private const val REPLIES = "roadconquest.test.responseDecoding.replies" }

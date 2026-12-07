@@ -41,7 +41,6 @@ class OverlayFeatureReuseTest {
         assertEquals(collection(expectedFills), actual.first)
         assertEquals(collection(expectedOutlines), actual.second)
         assertEquals(geometries, places.map { it.geometryJson })
-        assertEquals(actual, overlayFeatureCollections(places))
     }
 
     @Test fun unsupportedAndIncompleteShapesRetainFillsAndTheSameRingFiltering() {

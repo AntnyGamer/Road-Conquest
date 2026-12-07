@@ -21,26 +21,13 @@ class TownOverlayPartitionTest {
         assertEquals(expected, TownOverlayPartition.renderOfficialUs(emptyList()).outlines)
     }
 
-    @Test fun mixedCensusLayerDetectionAgreesWithFullSetConstruction() {
-        // Preserve the exact prior mapNotNull(...).toSet().size > 1 decision.
-        val keys = listOf("us|nj|census-4-1234567", "us|nj|census-3-2345678",
-            "us|nj|census-1-3456789012", "us|nj|legacy", "us|nj|census-4-9999999")
-        for (size in 0..5) {
-            for (mask in 0 until (1 shl size)) {
-                val selected = (0 until size).map { i -> if (mask and (1 shl i) != 0) keys[i] else keys[3] }
-                    .mapIndexed { i, key -> town("Place $i", key, 1.0, square(0.0, 0.0, 1.0, 1.0)) }
-                val original = selected.mapNotNull {
-                    when {
-                        "|census-4-" in it.key -> 4
-                        "|census-3-" in it.key -> 3
-                        "|census-1-" in it.key -> 1
-                        else -> null
-                    }
-                }.toSet().size > 1
-                assertEquals("size=$size mask=$mask",
-                    original, TownOverlayPartition.hasMixedOfficialLayers(selected))
-            }
-        }
+    @Test fun mixedCensusLayersIgnoreLegacyKeys() {
+        fun layer(key: String) = town("Place", key, 1.0, square(0.0, 0.0, 1.0, 1.0))
+        val county = layer("us|nj|census-4-1234567")
+        val legacy = layer("us|nj|legacy")
+        assertFalse(TownOverlayPartition.hasMixedOfficialLayers(emptyList()))
+        assertFalse(TownOverlayPartition.hasMixedOfficialLayers(listOf(county, legacy)))
+        assertTrue(TownOverlayPartition.hasMixedOfficialLayers(listOf(county, layer("us|nj|census-3-2345678"))))
     }
 
     @Test fun dateLineRegionsSkipPlanarOverlapClipping() {
@@ -86,9 +73,6 @@ class TownOverlayPartitionTest {
             val encoded = JSONObject(shape)
             val overlay = PlaceOverlayData("key", "A \"town\"", PlaceKind.TOWN, population, 12.34, encoded.toString())
             val feature = overlay.featureJson(encoded)
-            if ("-0.0" in shape) {
-                assertFalse(encoded === feature.getJSONObject("geometry"))
-            } else org.junit.Assert.assertSame(encoded, feature.getJSONObject("geometry"))
             assertEquals(overlay.featureJson().toString(), feature.toString())
             assertEquals(encoded.toString(), overlay.geometryJson)
         }

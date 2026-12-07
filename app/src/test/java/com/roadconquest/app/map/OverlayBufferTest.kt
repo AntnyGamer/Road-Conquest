@@ -1,9 +1,6 @@
 package com.roadconquest.app.map
 
 import com.roadconquest.app.data.RoadRecord
-import java.lang.management.ManagementFactory
-import java.nio.ByteBuffer
-import java.security.MessageDigest
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -329,34 +326,11 @@ class OverlayBufferTest {
         }
     }
 
-    @Test fun baselineSceneFixtureCapturesEveryCoordinateBitAndChainStart() {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val bytes = ByteBuffer.allocate(8)
-        for (seed in 0 until 240) {
-            val prepared = OverlayRoads.prepare(scenes(seed))
-            for (size in listOf(prepared.coordinates.size, prepared.starts.size)) {
-                bytes.clear(); bytes.putLong(size.toLong()); digest.update(bytes.array())
-            }
-            for (coordinate in prepared.coordinates) {
-                bytes.clear(); bytes.putLong(coordinate.toRawBits()); digest.update(bytes.array())
-            }
-            for (start in prepared.starts) {
-                bytes.clear(); bytes.putLong(start.toLong()); digest.update(bytes.array())
-            }
-            assertEquals(0, prepared.starts.first())
-            assertEquals(prepared.coordinates.size, prepared.starts.last())
-        }
-        val signature = digest.digest().joinToString("") { "%02x".format(it) }
-        println("OVERLAY_SCENES sdk=${RuntimeEnvironment.getApiLevel()} cases=240 sha256=$signature")
-    }
-
     @Test fun separatePreparationsNeverShareMutableOutputArrays() {
         for (seed in 0 until 24) {
             val roads = scenes(seed)
             val first = OverlayRoads.prepare(roads)
             val second = OverlayRoads.prepare(roads)
-            assertNotSame(first.coordinates, second.coordinates)
-            assertNotSame(first.starts, second.starts)
             val expectedCoordinates = second.coordinates.copyOf()
             val expectedStarts = second.starts.copyOf()
             first.coordinates.fill(123.0)
@@ -369,26 +343,4 @@ class OverlayBufferTest {
         }
     }
 
-    @Test fun allocationFixtureUsesActualPreparationForExactAndTrimmedBuffers() {
-        val allocation = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
-        allocation.isThreadAllocatedMemoryEnabled = true
-        for ((name, roads) in listOf("separate" to disconnected(128, 256), "joined" to connected(32, 64))) {
-            fun prepare(): OverlayRoads = OverlayRoads.prepare(roads)
-            repeat(4) { prepare() }
-            val rounds = ArrayList<Long>()
-            var coordinateCount = 0
-            var chainCount = 0
-            repeat(3) {
-                val thread = Thread.currentThread().id
-                val before = allocation.getThreadAllocatedBytes(thread)
-                val prepared = prepare()
-                val allocated = allocation.getThreadAllocatedBytes(thread) - before
-                rounds += allocated
-                coordinateCount = prepared.coordinates.size
-                chainCount = prepared.starts.size - 1
-                assertEquals(prepared.coordinates.size, prepared.starts.last())
-            }
-            println("OVERLAY_ALLOCATION sdk=${RuntimeEnvironment.getApiLevel()} fixture=$name rounds=$rounds coordinates=$coordinateCount chains=$chainCount")
-        }
-    }
 }

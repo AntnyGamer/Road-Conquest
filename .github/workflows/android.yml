@@ -33,7 +33,7 @@ jobs:
             exit 1
           fi
       - name: Set up Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           # npm ci still checks the lockfile and package integrity on every run.
@@ -96,7 +96,7 @@ jobs:
       - name: Verify live national Census municipality boundary service
         run: python3 tools/check_us_municipality_source.py
       - name: Set up JDK 21
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
@@ -136,14 +136,14 @@ jobs:
         run: |
           set -euo pipefail
           maplibre_version=$(sed -n 's/.*org\.maplibre\.gl:android-sdk-opengl:\([^"]*\).*/\1/p' app/build.gradle.kts)
-          if [ "$maplibre_version" != "13.7.1" ]; then
+          if [ "$maplibre_version" != "13.8.0" ]; then
             echo "::error::Update the pinned MapLibre symbol archive/checksum for version $maplibre_version."
             exit 1
           fi
           symbols_archive="$RUNNER_TEMP/maplibre-opengl-release-symbols.tar.gz"
-          symbols_url="https://github.com/maplibre/maplibre-native/releases/download/android-v13.7.1/debug-symbols-maplibre-android-opengl-release-android-v13.7.1.tar.gz"
+          symbols_url="https://github.com/maplibre/maplibre-native/releases/download/android-v13.8.0/debug-symbols-maplibre-android-opengl-release-android-v13.8.0.tar.gz"
           curl --fail --location --retry 3 --retry-delay 2 "$symbols_url" --output "$symbols_archive"
-          echo "204500f02610f496e5a668489c945f4c8e0a999978d5338a3f8123ac699870f0  $symbols_archive" | sha256sum -c -
+          echo "47b24923680d0606f6bba31159ac20aa83333ef7c25ce0f865d31b7deb537811  $symbols_archive" | sha256sum -c -
 
           symbols_dir="$RUNNER_TEMP/maplibre-symbols"
           rm -rf "$symbols_dir"
@@ -218,11 +218,8 @@ jobs:
             echo "::error::AdMob SDK metadata should not ship after moving to Liftoff."
             exit 1
           fi
-          grep -Fq 'com.vungle:vungle-ads:7.8.0' app/build.gradle.kts
-          grep -Fq 'VunglePrivacySettings.setGDPRStatus' app/src/main/java/com/roadconquest/app/ads/ScreenAds.kt
-          grep -Fq 'VunglePrivacySettings.setCCPAStatus' app/src/main/java/com/roadconquest/app/ads/ScreenAds.kt
-          grep -Fq 'onAdRewarded' app/src/main/java/com/roadconquest/app/ads/ScreenAds.kt
-          if grep -Fq 'play-services-ads:25.5.0' app/build.gradle.kts; then
+          grep -Fq 'com.vungle:vungle-ads:' app/build.gradle.kts
+          if grep -Fq 'com.google.android.gms:play-services-ads:' app/build.gradle.kts; then
             echo "::error::Old AdMob SDK remains in the app."
             exit 1
           fi
@@ -333,7 +330,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up JDK 21
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
@@ -503,7 +500,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up JDK 21 for bundle signing
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'

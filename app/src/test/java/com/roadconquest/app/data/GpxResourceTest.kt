@@ -2,8 +2,6 @@ package com.roadconquest.app.data
 
 import com.roadconquest.app.billing.VipEntitlement
 import java.io.ByteArrayOutputStream
-import java.lang.management.ManagementFactory
-import java.security.MessageDigest
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import org.junit.Assert.*
@@ -59,7 +57,7 @@ class GpxResourceTest {
         } finally { VipEntitlement.updateFromPlay(context, false) }
     }
 
-    @Test fun allocationFixtureForActualTenThousandPointExport() {
+    @Test fun exportsTenThousandPoints() {
         val context = RuntimeEnvironment.getApplication()
         TrackingRepository(context).clearHistory()
         val db = AppDatabase.get(context).writableDatabase
@@ -70,24 +68,9 @@ class GpxResourceTest {
         val trip = history.recentTrips().single()
         VipEntitlement.updateFromPlay(context, true)
         try {
-            val allocation = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
-            allocation.isThreadAllocatedMemoryEnabled = true
-            fun export(): ByteArray {
-                val output = ByteArrayOutputStream()
-                assertEquals(10000, history.exportGpx(trip, output, false))
-                return output.toByteArray()
-            }
-            repeat(3) { export() }
-            val rounds = ArrayList<Long>()
-            var signature = ""
-            repeat(3) {
-                val thread = Thread.currentThread().id
-                val before = allocation.getThreadAllocatedBytes(thread)
-                val bytes = export()
-                rounds += allocation.getThreadAllocatedBytes(thread) - before
-                signature = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-            }
-            println("GPX_ALLOCATION rounds=$rounds sha256=$signature points=10000")
+            val output = ByteArrayOutputStream()
+            assertEquals(10000, history.exportGpx(trip, output, false))
+            assertTrue(output.size() > 0)
         } finally { VipEntitlement.updateFromPlay(context, false) }
     }
 }
