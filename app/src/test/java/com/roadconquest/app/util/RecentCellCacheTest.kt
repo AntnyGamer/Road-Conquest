@@ -9,17 +9,12 @@ class RecentCellCacheTest {
     @Test fun reachingCapacityKeepsRecentCellsInsteadOfDiscardingEveryEntry() {
         val capacity = 4096
         val cache = RecentCellCache(capacity)
-        val original = HashSet<Long>()
-        var oldWrites = 0
         var newWrites = 0
         val fixes = (0L until capacity.toLong()).toList() + capacity.toLong() + (capacity - 100L until capacity.toLong())
         for (cell in fixes) {
-            if (original.size >= capacity) original.clear()
-            if (original.add(cell)) oldWrites++
             if (cache.add(cell)) newWrites++
             assertTrue(cache.size <= capacity)
         }
-        assertEquals(capacity + 101, oldWrites)
         assertEquals(capacity + 1, newWrites)
         assertFalse(cache.add(capacity.toLong()))
         assertEquals(capacity, cache.size)
