@@ -218,7 +218,7 @@ jobs:
             echo "::error::AdMob SDK metadata should not ship after moving to Liftoff."
             exit 1
           fi
-          grep -Fq 'com.vungle:vungle-ads:7.8.0' app/build.gradle.kts
+          grep -Fq 'com.vungle:vungle-ads:7.8.1' app/build.gradle.kts
           grep -Fq 'VunglePrivacySettings.setGDPRStatus' app/src/main/java/com/roadconquest/app/ads/ScreenAds.kt
           grep -Fq 'VunglePrivacySettings.setCCPAStatus' app/src/main/java/com/roadconquest/app/ads/ScreenAds.kt
           grep -Fq 'onAdRewarded' app/src/main/java/com/roadconquest/app/ads/ScreenAds.kt
