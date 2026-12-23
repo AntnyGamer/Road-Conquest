@@ -11,13 +11,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.export.DataImporter
 import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.MeasurementUnits
 import android.graphics.Typeface
 import com.roadconquest.app.util.ForegroundSession
+import com.roadconquest.app.util.ScreenInsets
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -35,13 +35,7 @@ class RestoreActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(Appearance.themeRes(this))
         super.onCreate(savedInstanceState)
-        WindowCompat.enableEdgeToEdge(window)
-        // System bars sit on this screen's themed background, not the dark map fog.
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }

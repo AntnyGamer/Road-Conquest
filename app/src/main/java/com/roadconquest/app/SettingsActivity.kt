@@ -23,9 +23,6 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.account.AccountClient
 import com.roadconquest.app.account.AccountStore
 import com.roadconquest.app.data.LocalDataReset
@@ -39,6 +36,7 @@ import com.roadconquest.app.util.UiTheme
 import com.roadconquest.app.util.SystemSettingsNavigator
 import com.roadconquest.app.util.StatsText
 import com.roadconquest.app.util.ForegroundSession
+import com.roadconquest.app.util.ScreenInsets
 import com.roadconquest.app.progression.ProgressionManager
 import com.roadconquest.app.map.MapMode
 import java.time.Instant
@@ -159,12 +157,7 @@ class SettingsActivity : Activity() {
             runCatching { ExportFormat.valueOf(it) }.getOrNull()
         }
         appliedGoldUi = Prefs.isGoldUiEnabled(this)
-        WindowCompat.enableEdgeToEdge(window)
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         setContentView(R.layout.activity_settings)
         setupPrivacyDescriptions()
         navigation = SettingsNavigation(this, savedInstanceState)
@@ -176,7 +169,7 @@ class SettingsActivity : Activity() {
             }
         }
         ads = ScreenAds(this, findViewById(R.id.settingsRoot))
-        applySafeAreaInsets()
+        ScreenInsets.applySystemBarPadding(findViewById<View>(R.id.settingsRoot))
         setupAppearance()
 
         findViewById<Button>(R.id.quickTourButton).setOnClickListener {
@@ -412,22 +405,6 @@ class SettingsActivity : Activity() {
                 )
             }
         }.start()
-    }
-
-    private fun applySafeAreaInsets() {
-        val root = findViewById<View>(R.id.settingsRoot)
-        val left = root.paddingLeft
-        val top = root.paddingTop
-        val right = root.paddingRight
-        val bottom = root.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val safe = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(left + safe.left, top + safe.top, right + safe.right, bottom + safe.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
     }
 
     private fun openLegalPage(path: String) = openWebPage(getString(R.string.road_conquest_website_url).trimEnd('/') + path)

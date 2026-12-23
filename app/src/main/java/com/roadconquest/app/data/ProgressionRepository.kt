@@ -7,6 +7,7 @@ import android.location.Location
 import com.roadconquest.app.map.PlaceGeometry
 import com.roadconquest.app.map.PlaceOverlayCache
 import com.roadconquest.app.map.UnitedStatesMunicipalBoundaries
+import com.roadconquest.app.util.wrapLongitude
 import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.floor
@@ -256,7 +257,7 @@ class ProgressionRepository(context: Context) {
         if (!latitude.isFinite() || !longitude.isFinite() ||
             latitude !in -85.0..85.0 || longitude !in -180.0..180.0) return false
         val radius = 6_378_137.0
-        val normalized = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+        val normalized = wrapLongitude(longitude)
         val x = floor(radius * Math.toRadians(normalized) / PLACE_CANDIDATE_CELL_M).toLong() +
             PLACE_CANDIDATE_VERSION_OFFSET
         val y = floor(radius * ln(tan(PI / 4 + Math.toRadians(latitude) / 2)) /

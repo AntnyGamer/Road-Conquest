@@ -1,5 +1,6 @@
 package com.roadconquest.app.data
 
+import com.roadconquest.app.util.wrapLongitude
 import org.json.JSONArray
 import java.text.Normalizer
 import java.util.Locale
@@ -119,15 +120,13 @@ internal object RoadGrouping {
                 road.maxLongitude - road.minLongitude + 360.0
             }
 
-        fun wrap(value: Double): Double =
-            ((value + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
 
         val firstSpan = span(first)
         val secondSpan = span(second)
         if (firstSpan >= 360.0 - 1e-9 || secondSpan >= 360.0 - 1e-9) return true
-        val firstCenter = wrap(first.minLongitude + firstSpan / 2.0)
-        val secondCenter = wrap(second.minLongitude + secondSpan / 2.0)
-        val centerDistance = abs(wrap(secondCenter - firstCenter))
+        val firstCenter = wrapLongitude(first.minLongitude + firstSpan / 2.0)
+        val secondCenter = wrapLongitude(second.minLongitude + secondSpan / 2.0)
+        val centerDistance = abs(wrapLongitude(secondCenter - firstCenter))
         return centerDistance <= (firstSpan + secondSpan) / 2.0 + longitudePad
     }
 

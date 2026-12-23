@@ -24,7 +24,6 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.data.SavedTrip
 import com.roadconquest.app.data.SavedTripPoint
@@ -35,6 +34,7 @@ import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.ForegroundSession
 import com.roadconquest.app.util.Prefs
 import com.roadconquest.app.util.StatsText
+import com.roadconquest.app.util.ScreenInsets
 import com.roadconquest.app.map.BaseMapProviders
 import com.roadconquest.app.map.MapMode
 import com.roadconquest.app.map.tripReplayBounds
@@ -159,13 +159,7 @@ class TripHistoryActivity : Activity() {
             )
             redactGpxEnds = state.getBoolean("pendingGpxHideEnds", true)
         }
-        WindowCompat.enableEdgeToEdge(window)
-        // System bars sit on this screen's themed background, not the dark map fog.
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         MapLibre.getInstance(this)
         // Trip Replay needs the same provider health and failover as the main
         // map. A direct asset style could stay blank during a tile outage.

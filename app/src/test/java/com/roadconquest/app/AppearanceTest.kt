@@ -1,7 +1,6 @@
 package com.roadconquest.app
 
 import android.app.AlertDialog
-import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
 import android.view.ContextThemeWrapper

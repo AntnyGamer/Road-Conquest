@@ -9,14 +9,12 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.account.AccountClient
 import com.roadconquest.app.account.AccountStore
 import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.ForegroundSession
 import com.roadconquest.app.util.FeatureFlags
+import com.roadconquest.app.util.ScreenInsets
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -36,22 +34,12 @@ class LeaderboardActivity : Activity() {
             finish()
             return
         }
-        WindowCompat.enableEdgeToEdge(window)
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         setContentView(R.layout.activity_leaderboard)
         findViewById<Button>(R.id.backNavButton).setOnClickListener { finish() }
         ads = ScreenAds(this, findViewById(R.id.leaderboardRoot))
         val root = findViewById<View>(R.id.leaderboardRoot)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
+        ScreenInsets.applySystemBarPadding(root, preserveExistingPadding = false)
         findViewById<Button>(R.id.refreshRankingButton).setOnClickListener { refresh() }
     }
 

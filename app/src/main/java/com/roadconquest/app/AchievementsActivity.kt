@@ -9,9 +9,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.achievements.AchievementCategory
 import com.roadconquest.app.achievements.AchievementProgress
 import com.roadconquest.app.achievements.Achievements
@@ -21,6 +18,7 @@ import com.roadconquest.app.progression.ProgressionManager
 import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.MeasurementUnits
 import com.roadconquest.app.util.ForegroundSession
+import com.roadconquest.app.util.ScreenInsets
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -45,28 +43,12 @@ class AchievementsActivity : Activity() {
         selectedCategory = savedInstanceState?.getString("achievement_category")?.let { saved ->
             AchievementCategory.entries.firstOrNull { it.name == saved }
         } ?: AchievementCategory.ROADS
-        WindowCompat.enableEdgeToEdge(window)
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         setContentView(R.layout.activity_achievements)
         findViewById<Button>(R.id.backNavButton).setOnClickListener { finish() }
         ads = ScreenAds(this, findViewById(R.id.achievementsRoot))
         val root = findViewById<android.view.View>(R.id.achievementsRoot)
-        val left = root.paddingLeft
-        val top = root.paddingTop
-        val right = root.paddingRight
-        val bottom = root.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val safe = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(left + safe.left, top + safe.top, right + safe.right, bottom + safe.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
+        ScreenInsets.applySystemBarPadding(root)
 
         val list = findViewById<LinearLayout>(R.id.achievementsList)
         categoryButtons.putAll(

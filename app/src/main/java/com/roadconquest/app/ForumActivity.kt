@@ -25,9 +25,6 @@ import android.widget.ListView
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.account.AccountClient
 import com.roadconquest.app.account.AccountStore
 import com.roadconquest.app.forum.ForumBilling
@@ -36,6 +33,7 @@ import com.roadconquest.app.forum.ForumSessionState
 import com.roadconquest.app.forum.ForumGifLoader
 import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.ForegroundSession
+import com.roadconquest.app.util.ScreenInsets
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
@@ -90,19 +88,10 @@ class ForumActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(Appearance.themeRes(this))
         super.onCreate(savedInstanceState)
-        WindowCompat.enableEdgeToEdge(window)
-        WindowCompat.getInsetsController(window,window.decorView).apply {
-            isAppearanceLightStatusBars = !Appearance.isDark(this@ForumActivity)
-            isAppearanceLightNavigationBars = !Appearance.isDark(this@ForumActivity)
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         setContentView(R.layout.activity_forum)
         val root = findViewById<View>(R.id.forumRoot)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            view.setPadding(safe.left,safe.top,safe.right,safe.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
+        ScreenInsets.applySystemBarPadding(root, preserveExistingPadding = false, includeIme = true)
         // Never restore another account's unsent text after rotation or process recreation.
         val owner = savedInstanceState?.getString("draft_owner")
         val sameAccount = ForumSessionState.canRestoreDraft(owner, sessionToken())

@@ -14,7 +14,6 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.account.AccountClient
 import com.roadconquest.app.account.AccountStore
@@ -23,6 +22,7 @@ import com.roadconquest.app.data.ChallengeWeek
 import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.ForegroundSession
 import com.roadconquest.app.util.FeatureFlags
+import com.roadconquest.app.util.ScreenInsets
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,13 +46,7 @@ class ChallengesActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(Appearance.themeRes(this))
         super.onCreate(savedInstanceState)
-        WindowCompat.enableEdgeToEdge(window)
-        // System bars sit on this screen's themed background, not the dark map fog.
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         setContentView(ScrollView(this).apply { addView(root) })
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
