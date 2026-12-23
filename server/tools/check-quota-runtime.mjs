@@ -135,5 +135,5 @@ assert.equal(before['/migration'].upgradedAfterRollover, false);
 assert.equal(after['/migration'].upgradedAfterRollover, true);
 const result = { runtime: 'local Cloudflare workerd via Miniflare 5.20261012.1-beta', baseline: baselineRef,
   sourceInvariants, before, after, limitations: 'Synthetic local SQL counters, not invoices, physical-drive throughput or a DAU/hour increase. No provider or production traffic. Existing live counters upgrade only after ordinary retention leaves the table empty.' };
-await writeFile(new URL('../quota-runtime-evidence.json', import.meta.url), JSON.stringify(result, null, 2) + '\n');
+await writeFile(new URL('../../documentation/evidence/quota-runtime-evidence.json', import.meta.url), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify(result, null, 2));

@@ -1,11 +1,11 @@
 # Road Conquest account service
 
 Optional public community routes, moderation, the ten-minute account posting cooldown and Forum Plus
-setup are documented in [COMMUNITY_FORUM.md](../COMMUNITY_FORUM.md). The feature defaults off; this
+setup are documented in [COMMUNITY_FORUM.md](../documentation/COMMUNITY_FORUM.md). The feature defaults off; this
 change does not provision payment products or deploy credentials.
 
 Optional free monitoring, provider controls and friend notifications are described
-in [FREE_SERVICES.md](../FREE_SERVICES.md), including deployment and migration steps.
+in [FREE_SERVICES.md](../documentation/FREE_SERVICES.md), including deployment and migration steps.
 
 This service backs Road Conquest accounts and the leaderboard-privacy preference. Release builds
 and debug builds default to the existing Road Conquest Cloudflare Worker HTTPS endpoint. Automated tests override

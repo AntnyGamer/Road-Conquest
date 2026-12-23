@@ -89,7 +89,11 @@ SQL allowance does not multiply the Geoapify/LocationIQ matching allowance.
 Reproduce with an installed Miniflare module via `MINIFLARE_MODULE`, then run
 `node server/tools/check-quota-runtime.mjs` from the repository root. The tool
 needs the baseline Git commit in local history. It uses no production database
-or map-provider traffic. Results are in [quota-runtime-evidence.json](quota-runtime-evidence.json).
+or map-provider traffic. Results are in [quota-runtime-evidence.json](../documentation/evidence/quota-runtime-evidence.json).
+
+This is a historical measurement, not a current CI check. Reproduce it from
+the original measurement revision: the source-equality guards intentionally
+reject subsequent changes to the measured source.
 
 ## Validation and boundaries
 

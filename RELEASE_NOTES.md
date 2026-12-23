@@ -86,4 +86,4 @@ Tracking, road-reward, export, and service-efficiency fixes.
 
 **Distribution:** After all required checks pass on the merged `main` commit, GitHub Actions builds and publishes the signed direct-install APK, signed Play upload AAB, source archive, server bundles, mapping and checksums. Google Play deployment is a separate manual step. Confirm version code 99 is unused in Play Console before uploading.
 
-**Backup formats:** Only current account-bound encrypted .rcbackup files and locally authenticated pre-restore recovery ZIPs are restorable. Retired passphrase-protected and Play-signed ZIP formats are unsupported. Readable ZIPs remain export-only. See [backup documentation](BACKUP_AND_CHALLENGES.md).
+**Backup formats:** Only current account-bound encrypted .rcbackup files and locally authenticated pre-restore recovery ZIPs are restorable. Retired passphrase-protected and Play-signed ZIP formats are unsupported. Readable ZIPs remain export-only. See [backup documentation](documentation/BACKUP_AND_CHALLENGES.md).
