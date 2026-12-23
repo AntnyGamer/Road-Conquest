@@ -89,3 +89,7 @@ These are device-level acceptance checks, not substitutes for automated tests or
 - Enable car following, drive with good GPS and confirm the camera follows live fixes. Drag or zoom the map to pause following; tap the center button to resume. With following off, live location must not recenter a manually moved map.
 - Change distance units from Automatic to Miles and Kilometers; confirm driving, trip and achievement labels update while actual stored meters and milestones stay unchanged, including after restarting the app.
 - Under Tracking, enable Keep screen awake while the map is open; verify Android screen timeout is prevented on the foreground map and returns to normal in Settings, other activities, and after minimizing the app.
+
+## International validation
+
+Before expanding country availability, test real GPS drives, location/border transitions, translated town names, offline retries, provider outages and map coverage across supported countries. Verify ISO country codes, containment and date-line behavior. Unsupported or ambiguous provider results must remain pending, not create invented roads or place rewards. Automated fixtures cover several countries, but do not establish live-provider accuracy or coverage worldwide. User-facing strings remain English. Review provider terms and shared usage limits before expanding deployment.

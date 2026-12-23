@@ -34,7 +34,7 @@ The 1.0.5 source declares Android application ID `com.roadconquest.app` and inte
 
 ## Explore
 
-- Town overlays now show exploration percentages and bronze (25%), silver (50%), or gold (100%) badges. Completion uses the part of unlocked map tiles inside each town's original boundary. Earn 30 additional achievements, including a new Town Badges category. [Town completion details](documentation/TOWN_COMPLETION.md).
+- Town overlays now show exploration percentages and bronze (25%), silver (50%), or gold (100%) badges. Completion uses the part of unlocked map tiles inside each town's original boundary. Medals are based on unlocked-tile overlap, not road coverage; excluded holes and duplicate tiles do not count. Invalid or missing boundaries do not yield progress. Earned tiers and their one-time rewards survive later boundary corrections and full backups; silver and gold towns also count toward lower-tier achievements.
 - Settings opens to seven searchable categories, including a dedicated Backups & data section. Search by a category or control name; Back returns to the category list before leaving Settings.
 - The first-use Quick tour previews a discovery without location access, then highlights the real
   tracking, Layers, Trips/Badges/Goals, Garage and Settings controls. Skip it or replay it from
@@ -55,7 +55,7 @@ The 1.0.5 source declares Android application ID `com.roadconquest.app` and inte
   its edges. Good location fixes can unlock tiles while walking or stopped too, without
   adding driving miles. Existing exploration history remains visible in the new grid.
 - Earn 2 points per newly unlocked road, 35 per new town, 150 per state/region,
-  and 500 per country, plus smaller achievement and weekly bonuses. Starting places
+  and 500 per country, plus achievement and weekly bonuses (up to 195 points per UTC week). Starting places
   count toward exploration totals but earn no points or achievements. Previous
   point awards and purchased cosmetics remain intact. The compact map stats distinguish **Driving** miles/roads from **Exploration**
   tiles. Tap the labeled **Garage · ⚔ points** chip to open the shop. The bottom bar keeps
@@ -63,7 +63,7 @@ The 1.0.5 source declares Android application ID `com.roadconquest.app` and inte
   button. Settings organizes detailed totals into Driving, Exploration, Progression,
   Tracking, and Backups & data sections.
 - Open Garage & Shop to buy and equip car shapes, car colors, road colors, or the Golden
-  Road Conquest UI and launcher icon. Purchases are one-time and equipped cosmetics can be changed later.
+  Road Conquest UI and launcher icon. Purchases are one-time and equipped cosmetics can be changed later. Classic car, blue car, blue roads and standard UI are free; Golden Road Conquest costs 6,500 points unless included with VIP. Existing purchases and balances are preserved when prices or rewards change.
 - Choose Streets, Minimal, Night or Satellite maps, and a Light, Dark or phone-controlled appearance.
   Settings also offers optional town medals, car-follow mode (pauses on map gestures),
   Automatic/Miles/Kilometers distance labels, and keeping the screen awake only while the map is visible.
@@ -159,10 +159,8 @@ These choices keep the progression system from adding continuous background netw
 
 ## Build and verify
 
-See the [developer documentation index](documentation/README.md) for setup, validation, service configuration, and historical performance evidence.
-
 Open the project in Android Studio with JDK 21 or newer, Android SDK 37.0 and Build Tools 36.0.0.
-The wrapper pins Gradle 9.8.2 with a verified checksum and Android Gradle Plugin 9.5.0.
+The wrapper pins Gradle 9.9.4 with a verified checksum and Android Gradle Plugin 9.5.3.
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:bundleRelease
@@ -199,7 +197,7 @@ Geoapify's shared free allowance is capped by the gateway, and unmatched GPS rem
 when the provider is unavailable.
 
 Administrative overlay boundaries are requested only after the user enables an overlay; results are cached and requests are throttled. The APK reads the active provider from `OVERLAY_PROVIDER.txt` on this repository’s `main` branch so the service can be switched or disabled without an app update. Custom builds can point at another remote config with `ROADCONQUEST_PLACE_OVERLAY_CONFIG_URL=https://example.com/overlay-provider.txt`.
-See [server setup](server/README.md) and the [physical-device checklist](documentation/ANDROID_TEST_CHECKLIST.md).
+See [server setup](server/README.md), [Cloudflare Pages setup](documentation/SITE_SETUP.md), [Android lint guidance](documentation/LINT_TRIAGE.md), and the [physical-device checklist](documentation/ANDROID_TEST_CHECKLIST.md).
 
 ## Google Play submission
 

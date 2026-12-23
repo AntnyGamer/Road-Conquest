@@ -1,8 +1,7 @@
 # Road Conquest account service
 
 Optional public community routes, moderation, the ten-minute account posting cooldown and Forum Plus
-setup are documented in [COMMUNITY_FORUM.md](../documentation/COMMUNITY_FORUM.md). The feature defaults off; this
-change does not provision payment products or deploy credentials.
+setup are documented in [COMMUNITY_FORUM.md](../documentation/COMMUNITY_FORUM.md). The feature defaults off; configure payment products and deploy credentials separately.
 
 Optional free monitoring, provider controls and friend notifications are described
 in [FREE_SERVICES.md](../documentation/FREE_SERVICES.md), including deployment and migration steps.
@@ -379,7 +378,7 @@ uncertain borders, gaps and interpolated cells receive no speculative credit.
 Only the server calculates IDs; client cells/totals/imports are never accepted.
 
 Fresh server runs/nonces/sequences bind the exact evidence to Google Play
-Integrity. Approved package, app-signing certificate and version (71+), fresh
+Integrity. Approved package, app-signing certificate and version (90+), fresh
 verdict, `PLAY_RECOGNIZED`, `LICENSED`, `MEETS_DEVICE_INTEGRITY` and
 `MEETS_STRONG_INTEGRITY` are mandatory. Accuracy, speed, acceleration and
 chronological/monotonic timing are checked. Moderation is rechecked under lock.
@@ -430,7 +429,9 @@ Link the Cloud project to this Play app, enable the strong-integrity label and
 keep credentials in private server settings; none go in Git or the APK.
 
 Flags remain disabled until actual setup works. Enable the server flag on a test
-deployment and `LEADERBOARDS_VISIBLE` in an internal Play build, then test a real
+deployment and build an internal Play bundle with
+`./gradlew :app:bundleRelease -PROADCONQUEST_LEADERBOARDS_VISIBLE=true -PROADCONQUEST_ACCOUNT_API_URL=<test-deployment-HTTPS-URL>`
+(replace the placeholder with the test URL). Then test a real
 eligible Play-installed phone. Check credit, borders, replay/teleport rejection,
 privacy and deletion before enabling public competition. CI/emulator verifier
 substitutes cannot establish real Google eligibility.

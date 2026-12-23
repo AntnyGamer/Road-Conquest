@@ -11,7 +11,7 @@ The public website, Privacy Policy, Terms of Service, app icon and app advertisi
 | Project | `roadconquest` |
 | URL | `https://roadconquest.pages.dev/` |
 | Repository | `AntnyGamer/Road-Conquest` |
-| Production branch | `main` after PR #138 merges (initial setup used `site/road-conquest-pages`) |
+| Production branch | `main` |
 | Framework | None / static |
 | Root directory | `/` |
 | Build command | Blank |
