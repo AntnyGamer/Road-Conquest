@@ -48,8 +48,8 @@ android {
         applicationId = "com.roadconquest.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 102
-        versionName = "1.0.5"
+        versionCode = 103
+        versionName = "1.0.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["timeout_msec"] = "120000"
         val escapedAccountApiUrl = accountApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
@@ -97,7 +97,66 @@ android {
     }
 }
 
+// CI partitions compiled test classes, not source filenames or test methods.
+// Keep nested classes with their owning suite. The default local task still
+// runs every test, with the same per-class Robolectric process isolation.
+val shardCountProperty = providers.gradleProperty("ROADCONQUEST_TEST_SHARD_COUNT").orNull
+val shardIndexProperty = providers.gradleProperty("ROADCONQUEST_TEST_SHARD_INDEX").orNull
+require((shardCountProperty == null) == (shardIndexProperty == null)) {
+    "Set both ROADCONQUEST_TEST_SHARD_COUNT and ROADCONQUEST_TEST_SHARD_INDEX, or neither."
+}
+val testShardCount = shardCountProperty?.toInt() ?: 1
+val testShardIndex = shardIndexProperty?.toInt() ?: 0
+require(testShardCount in 1..32 && testShardIndex in 0 until testShardCount) {
+    "Invalid Android unit-test shard."
+}
+
 tasks.withType<Test>().configureEach {
+    if (testShardCount > 1) {
+        inputs.property("roadConquestTestShardCount", testShardCount)
+        inputs.property("roadConquestTestShardIndex", testShardIndex)
+        include(org.gradle.api.specs.Spec<org.gradle.api.file.FileTreeElement> { entry ->
+            entry.isDirectory || Math.floorMod(
+                entry.relativePath.pathString.substringBefore('
+    // Isolate Robolectric's legacy UI, native Canvas and SQLite backends on every host.
+    // Sharing their native runtime can corrupt JNI bindings on Windows and Linux.
+    forkEvery = 1
+    doFirst {
+        require(javaLauncher.get().metadata.languageVersion.asInt() >= 21) {
+            "The Android 17 Robolectric tests require JDK 21 or newer. Set Android Studio's Gradle JDK or JAVA_HOME accordingly."
+        }
+    }
+    // Robolectric's Android 17 shared-memory interceptor accesses file-descriptor internals.
+    jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
+}
+
+dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    //noinspection GradleDependency
+    implementation("com.android.billingclient:billing:9.2.1")
+    implementation("com.vungle:vungle-ads:7.8.1")
+    implementation("com.google.android.gms:play-services-ads-identifier:18.3.0")
+    implementation("com.google.android.play:integrity:1.7.0")
+    implementation("androidx.core:core:1.20.0")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
+    implementation("org.locationtech.jts:jts-core:1.20.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+}
+).removeSuffix(".class").hashCode(),
+                testShardCount
+            ) == testShardIndex
+        })
+    }
     // Isolate Robolectric's legacy UI, native Canvas and SQLite backends on every host.
     // Sharing their native runtime can corrupt JNI bindings on Windows and Linux.
     forkEvery = 1

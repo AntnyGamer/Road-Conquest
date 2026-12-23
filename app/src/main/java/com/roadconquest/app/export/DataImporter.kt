@@ -302,6 +302,7 @@ object DataImporter {
             }
             helper.historyGeneration++
             helper.trackSummaryCache = null; helper.roadSummaryCache = null; helper.lastTrackPointCache = null
+            helper.exploredGridCountCache = null
         } }
         // A successful restore replaces local progress. A backup date from the
         // previous local profile must not suggest that the new state was exported.

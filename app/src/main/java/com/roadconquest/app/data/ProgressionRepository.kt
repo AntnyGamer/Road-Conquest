@@ -662,10 +662,9 @@ class ProgressionRepository(context: Context) {
             while (cursor.moveToNext()) counters[cursor.getString(0)] = cursor.getLong(1)
         }
 
-        // A single indexed SQLite count reads persisted mile tiles, not 50 m fog samples.
-        // Counting here avoids a second location listener or a separate reward counter.
-        val tilesUnlocked = db.rawQuery("SELECT COUNT(*) FROM explored_grid", null)
-            .use { check(it.moveToFirst()); it.getLong(0) }
+        // The shared persisted mile-tile count is updated only after successful inserts.
+        // It does not include 50 m fog samples or award extra points.
+        val tilesUnlocked = dbHelper.exploredGridCount(db)
 
         val medals = db.rawQuery("""SELECT
             COALESCE(SUM(CASE WHEN value >= 1 THEN 1 ELSE 0 END),0),

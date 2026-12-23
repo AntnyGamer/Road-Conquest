@@ -37,7 +37,11 @@ internal class CsvReader(reader: Reader, private val maxRowChars: Int = 1_048_57
                     }
                 } else field.append(c.toChar())
             } else when (c) {
-                ','.code -> { fields += field.toString(); field.setLength(0); closed = false }
+                ','.code -> {
+                    // A delimiter creates another field even if EOF follows it.
+                    require(fields.size < 19) { "Backup CSV row is too large" }
+                    fields += field.toString(); field.setLength(0); closed = false
+                }
                 '\n'.code, '\r'.code -> {
                     if (c == '\r'.code) {
                         val after = input.read()

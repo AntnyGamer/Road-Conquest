@@ -143,10 +143,13 @@ class DataImporterTest {
         progression.recordPlaceCandidate(fix(1_005_000))
         progression.syncRoadRewards(1)
         progression.awardAchievement("roads_100", 350)
+        assertEquals(1L, tracker.exploredGridState().second)
         val original = export()
         val stale = TrackingRepository(context)
         prepareFixture(context, ByteArrayInputStream(original)).use { backup ->
             tracker.insertLocation(fix(2_000_000))
+            assertTrue(tracker.recordExploredGridCell(fix(2_000_000, -75.0)))
+            assertEquals(2L, tracker.exploredGridState().second)
             Prefs.setDriveVerificationEnabled(context, true)
             DataImporter.restore(context, backup)
         }
@@ -157,6 +160,8 @@ class DataImporterTest {
         assertFalse(Prefs.isDriveVerificationEnabled(context))
         assertEquals(-1L, stale.insertLocation(fix(3_000_000)))
         assertEquals(2L, TrackingRepository(context).getSummary().trackPointCount)
+        assertEquals(1L, TrackingRepository(context).exploredGridState().second)
+        assertEquals(1L, ProgressionRepository(context).snapshot().tilesUnlocked)
         assertTrue(com.roadconquest.app.achievements.Achievements.progress(context,
             TrackingRepository(context).getSummary(), com.roadconquest.app.progression.ProgressionManager.metrics(
                 ProgressionRepository(context).snapshot())).single { it.id == "roads_100" }.unlocked)

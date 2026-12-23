@@ -41,7 +41,22 @@ class AppDatabase private constructor(context: Context) :
     internal var trackSummaryCache: TrackSummaryCache? = null
     internal var roadSummaryCache: RoadSummaryCache? = null
     internal var lastTrackPointCache: LastTrackPointCache? = null
+    internal var exploredGridCountCache: Long? = null
     internal var summaryCachingEnabled = true
+
+    // Callers hold historyLock. A unique committed insert updates a warm
+    // count; after restore, reset, or raw access we read the actual database.
+    internal fun exploredGridCount(db: SQLiteDatabase): Long {
+        if (summaryCachingEnabled) exploredGridCountCache?.let { return it }
+        val count = db.rawQuery("SELECT COUNT(*) FROM explored_grid", null)
+            .use { check(it.moveToFirst()); it.getLong(0) }
+        if (summaryCachingEnabled) exploredGridCountCache = count
+        return count
+    }
+
+    internal fun noteExploredGridInsert() {
+        if (summaryCachingEnabled) exploredGridCountCache = exploredGridCountCache?.plus(1L)
+    }
 
     internal fun invalidateRoadSummary() {
         roadSummaryCache = null
@@ -78,11 +93,13 @@ class AppDatabase private constructor(context: Context) :
             trackSummaryCache = null
             roadSummaryCache = null
             lastTrackPointCache = null
+            exploredGridCountCache = null
             return
         }
         trackSummaryCache = TrackSummaryCache(0L, null, null, 0.0)
         roadSummaryCache = RoadSummaryCache(0L, 0L)
         lastTrackPointCache = LastTrackPointCache(present = false)
+        exploredGridCountCache = 0L
     }
 
     internal fun disableSummaryCaching() {
@@ -90,6 +107,7 @@ class AppDatabase private constructor(context: Context) :
         trackSummaryCache = null
         roadSummaryCache = null
         lastTrackPointCache = null
+        exploredGridCountCache = null
     }
 
     init {

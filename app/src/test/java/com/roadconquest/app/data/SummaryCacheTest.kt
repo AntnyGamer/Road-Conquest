@@ -169,6 +169,28 @@ class SummaryCacheTest {
 
     }
 
+    @Test fun mileTileCountStaysExactAcrossRepositoriesDuplicatesAndReset() {
+        val other = TrackingRepository(context)
+        val progression = ProgressionRepository(context)
+        assertEquals(0L, repository.exploredGridState().second)
+        assertTrue(other.recordExploredGridCell(fix(40.0, 1_000L)))
+        assertFalse(repository.recordExploredGridCell(fix(40.0, 2_000L)))
+        assertTrue(repository.recordExploredGridCell(fix(40.1, 3_000L)))
+        assertEquals(2L, other.exploredGridState().second)
+        assertEquals(2L, progression.snapshot().tilesUnlocked)
+        assertEquals(2L, database.exploredGridCountCache)
+
+        repository.clearHistory()
+        val current = TrackingRepository(context)
+        assertFalse(other.recordExploredGridCell(fix(40.2, 4_000L)))
+        assertEquals(0L, current.exploredGridState().second)
+        assertTrue(current.recordExploredGridCell(fix(40.0, 5_000L)))
+        assertEquals(1L, current.exploredGridState().second)
+        current.readableDatabase().delete("explored_grid", null, null)
+        assertEquals(0L, current.exploredGridState().second)
+        assertNull(database.exploredGridCountCache)
+    }
+
     @Test fun summaryReflectsExternalDatabaseMutation() {
         repository.getSummary()
 
