@@ -8,7 +8,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 37], manifest = Config.NONE)
+// These deterministic fixtures do not depend on Android API behavior.
+@Config(sdk = [37], manifest = Config.NONE)
 class RoadGeometryValidatorTest {
     @Test fun normalGpsUncertaintyNeverOverridesPermanentSnapPlausibility() {
         // A candidate 30+ m from the recorded route remains rejected despite a high reported confidence.

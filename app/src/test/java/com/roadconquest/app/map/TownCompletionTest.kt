@@ -9,7 +9,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 37], manifest = Config.NONE)
+// These deterministic fixtures do not depend on Android API behavior.
+@Config(sdk = [37], manifest = Config.NONE)
 class TownCompletionTest {
     private val first = FogGrid.cell(40.0, -74.0)!!
     private fun coords(count: Int): DoubleArray = (0 until count).flatMap {

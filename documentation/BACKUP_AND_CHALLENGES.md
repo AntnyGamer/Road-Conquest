@@ -53,7 +53,7 @@ stops tracking and disables verified-drive sharing. It does not import account c
 VIP ownership, permissions or upload old GPS for leaderboard credit. Google Play restores
 VIP separately. Delete local data removes the private recovery backup and its authentication key.
 
-**Goals → Weekly challenges and friends** shows four stacking local goals in this branch:
+**Goals → Weekly challenges and friends** shows four stacking local goals:
 five newly unlocked roads (20 points), 25 newly unlocked roads (70 points),
 one newly rewarded town (25 points), and three newly rewarded towns (80 points).
 A player can earn up to 195 weekly-goal points. Goal IDs and previously awarded
@@ -84,4 +84,4 @@ Trip replay respects raw GPS gaps even when the displayed route is downsampled. 
 selected before data deletion/restore cannot replay unrelated replacement history.
 
 Account competitive scores require the hardened server verification policy. See
-[leaderboard security and activation requirements](LEADERBOARD_SECURITY.md).
+[leaderboard security and activation requirements](../server/README.md#verified-scoring-and-leaderboards).

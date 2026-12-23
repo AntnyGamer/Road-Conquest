@@ -2,12 +2,7 @@ package com.roadconquest.app.map
 
 import org.junit.Assert.*
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 37], manifest = Config.NONE)
 class LiveLocationTest {
     @Test fun cachedFixExpiresAtItsOriginalAgeAndCannotBeRefreshedByReadingIt() {
         val live = LiveLocation()
@@ -42,7 +37,10 @@ class LiveLocationTest {
         for (time in 0L..180_000L step 5_000L) {
             assertTrue(live.update(40.0, -74.0, Double.NaN, time, 0L))
             assertNotNull(live.current(time + 4_999L))
-            assertEquals(0.0, live.current(time)!!.bearing, 0.0)
+            val fix = requireNotNull(live.current(time))
+            assertEquals(0.0, fix.bearing, 0.0)
+            assertEquals(40.0, fix.latitude, 0.0)
+            assertEquals(-74.0, fix.longitude, 0.0)
         }
         live.update(40.0, -74.0, -90.0, 185_000L, 0L)
         assertEquals(270.0, live.current(185_000L)!!.bearing, 0.0)
@@ -61,4 +59,21 @@ class LiveLocationTest {
         assertEquals(39.0, requireNotNull(live.current(161_000L)).latitude, 0.0)
     }
 
+    @Test fun invalidCoordinatesCannotReachTheMapOrCamera() {
+        val live = LiveLocation()
+        assertFalse(live.update(Double.NaN, -74.0, 0.0, 0L, 0L))
+        assertFalse(live.update(40.0, Double.POSITIVE_INFINITY, 0.0, 0L, 0L))
+        assertFalse(live.update(91.0, -74.0, 0.0, 0L, 0L))
+        assertFalse(live.update(40.0, -181.0, 0.0, 0L, 0L))
+        assertNull(live.current(0L))
+    }
+
+    @Test fun headingIsNormalizedWithoutChangingCoordinates() {
+        val live = LiveLocation()
+        assertTrue(live.update(40.0, -74.0, -10.0, 0L, 0L))
+        val fix = requireNotNull(live.current(0L))
+        assertEquals(350.0, fix.bearing, 0.0)
+        assertEquals(-74.0, fix.longitude, 0.0)
+        assertEquals(40.0, fix.latitude, 0.0)
+    }
 }

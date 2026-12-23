@@ -1,5 +1,6 @@
 package com.roadconquest.app.map
 
+import com.roadconquest.app.util.wrapLongitude
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -62,7 +63,7 @@ internal class TownCompletion {
     }
 
     fun anchor(geometryJson: String): Pair<Double, Double>? = runCatching {
-        shape(geometryJson).let { it.latitude to wrap(it.longitude) }
+        shape(geometryJson).let { it.latitude to wrapLongitude(it.longitude) }
     }.getOrNull()
 
     fun calculate(
@@ -87,7 +88,7 @@ internal class TownCompletion {
             val west = bounds.minX - 0.03
             val east = bounds.maxX + 0.03
             val samples = if (east - west >= 360.0) explored(north, 180.0, south, -180.0)
-                else explored(north, wrap(east), south, wrap(west))
+                else explored(north, wrapLongitude(east), south, wrapLongitude(west))
             val seen = HashSet<Long>()
             for (i in 0 until samples.size - 1 step 2) {
                 val tile = FogGrid.cell(samples[i], samples[i + 1]) ?: continue
@@ -109,7 +110,7 @@ internal class TownCompletion {
         }
         val fraction = (covered / geometry.area).coerceIn(0.0, 1.0)
         val percent = if (fraction >= 1.0 - 1e-9) 100 else floor(fraction * 100.0 + 1e-9).toInt().coerceAtMost(99)
-        TownCompletionProgress(percent, medalFor(percent), shape.latitude, wrap(shape.longitude)).also {
+        TownCompletionProgress(percent, medalFor(percent), shape.latitude, wrapLongitude(shape.longitude)).also {
             shape.revision = revision
             shape.progress = it
         }
@@ -172,7 +173,6 @@ internal class TownCompletion {
 
     private fun latitude(y: Double) = Math.toDegrees(asin(y.coerceIn(-1.0, 1.0)))
     private fun near(longitude: Double, anchor: Double) = longitude + round((anchor - longitude) / 360.0) * 360.0
-    private fun wrap(longitude: Double) = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
 
     companion object {
         fun medalFor(percent: Int): TownMedal = when {

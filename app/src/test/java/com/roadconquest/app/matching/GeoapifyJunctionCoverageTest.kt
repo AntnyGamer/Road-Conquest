@@ -10,7 +10,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 37], manifest = Config.NONE)
+// These deterministic fixtures do not depend on Android API behavior.
+@Config(sdk = [37], manifest = Config.NONE)
 class GeoapifyJunctionCoverageTest {
     private fun fixture(repeats: Int, latitude: Double, longitude: Double, fiveFixes: Boolean,
         junctionOffset: Double = 0.0, crossing: Boolean = false): Pair<String, List<TrackPoint>> {

@@ -1,7 +1,7 @@
 # Free operations services
 
 UptimeRobot, Cloudflare Workers KV and Firebase Cloud Messaging supplement the
-existing services on PR #95. App Distribution is not enabled. No payment method,
+existing account and map services. App Distribution is not enabled. No payment method,
 paid scheduler, Cloud Functions, Analytics or automatic paid upgrade is required.
 
 ## UptimeRobot

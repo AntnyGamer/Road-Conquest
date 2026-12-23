@@ -17,13 +17,11 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.account.AccountClient
 import com.roadconquest.app.account.AccountStore
 import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.ForegroundSession
+import com.roadconquest.app.util.ScreenInsets
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -72,15 +70,10 @@ class AccountActivity : Activity() {
         setTheme(Appearance.themeRes(this))
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        WindowCompat.enableEdgeToEdge(window)
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         setContentView(R.layout.activity_account)
         findViewById<Button>(R.id.backNavButton).setOnClickListener { finish() }
-        applySafeAreaInsets()
+        ScreenInsets.applySystemBarPadding(findViewById<View>(R.id.accountRoot))
 
         statusText = findViewById(R.id.accountStatusText)
         authGroup = findViewById(R.id.accountAuthGroup)
@@ -121,22 +114,6 @@ class AccountActivity : Activity() {
         } else if (AccountStore.isAuthenticating()) {
             statusText.text = getString(R.string.ui_account_request_in_progress)
         }
-    }
-
-    private fun applySafeAreaInsets() {
-        val root = findViewById<View>(R.id.accountRoot)
-        val left = root.paddingLeft
-        val top = root.paddingTop
-        val right = root.paddingRight
-        val bottom = root.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val safe = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(left + safe.left, top + safe.top, right + safe.right, bottom + safe.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
     }
 
     private fun authenticate(signup: Boolean) {

@@ -7,6 +7,7 @@ import android.location.Location
 import android.database.Cursor
 import com.roadconquest.app.util.LocationProviders
 import com.roadconquest.app.util.allAdjacent
+import com.roadconquest.app.util.wrapLongitude
 import org.json.JSONArray
 import java.security.MessageDigest
 import java.util.Locale
@@ -19,9 +20,6 @@ class TrackingRepository(context: Context) {
     private val historyGeneration = synchronized(dbHelper.historyLock) { dbHelper.historyGeneration }
     // Capture provenance only; no GPS copies or persistent trust after restart.
     private val skippedFixAnchors = LinkedHashMap<Long, Long>()
-
-    private fun wrap(value: Double): Double =
-        ((value + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
 
     internal fun isHistoryCurrent(): Boolean = historyGeneration == dbHelper.historyGeneration
 
@@ -1021,8 +1019,8 @@ class TrackingRepository(context: Context) {
             bounds.maxLon - bounds.minLon + 360.0
         }
         val querySpan = (longitudeSpan + 2 * longitudePad).coerceAtMost(360.0)
-        val queryWest = if (querySpan >= 360.0) -180.0 else wrap(bounds.minLon - longitudePad)
-        val queryEast = if (querySpan >= 360.0) 180.0 else wrap(bounds.maxLon + longitudePad)
+        val queryWest = if (querySpan >= 360.0) -180.0 else wrapLongitude(bounds.minLon - longitudePad)
+        val queryEast = if (querySpan >= 360.0) 180.0 else wrapLongitude(bounds.maxLon + longitudePad)
         val longitudeSelection = when {
             querySpan >= 360.0 -> "1 = 1"
             queryEast >= queryWest ->
@@ -1654,8 +1652,8 @@ class TrackingRepository(context: Context) {
             .coerceAtMost(180.0)
         val longitudeSpan = if (east >= west) east - west else east - west + 360.0
         val querySpan = (longitudeSpan + 2 * longitudePad).coerceAtMost(360.0)
-        val queryWest = if (querySpan >= 360.0) -180.0 else wrap(west - longitudePad)
-        val queryEast = if (querySpan >= 360.0) 180.0 else wrap(east + longitudePad)
+        val queryWest = if (querySpan >= 360.0) -180.0 else wrapLongitude(west - longitudePad)
+        val queryEast = if (querySpan >= 360.0) 180.0 else wrapLongitude(east + longitudePad)
         val querySouth = (south - latitudePad).coerceAtLeast(-90.0)
         val queryNorth = (north + latitudePad).coerceAtMost(90.0)
         val sql = if (queryEast >= queryWest) PENDING_ROUTE_SQL_NORMAL else PENDING_ROUTE_SQL_WRAPPED
@@ -1913,9 +1911,9 @@ class TrackingRepository(context: Context) {
             (METERS_PER_DEGREE * cos(Math.toRadians(latitude)).coerceAtLeast(0.01))).coerceAtMost(180.0)
         return getRoadsInBounds(
             (latitude + latitudePad).coerceAtMost(90.0),
-            wrap(longitude + longitudePad),
+            wrapLongitude(longitude + longitudePad),
             (latitude - latitudePad).coerceAtLeast(-90.0),
-            wrap(longitude - longitudePad),
+            wrapLongitude(longitude - longitudePad),
             Int.MAX_VALUE
         )
     }
@@ -2064,7 +2062,7 @@ class TrackingRepository(context: Context) {
                 gapEnd = longitudes[i + 1]
             }
         }
-        return RoadBounds(minLat, maxLat, wrap(gapEnd), wrap(gapStart))
+        return RoadBounds(minLat, maxLat, wrapLongitude(gapEnd), wrapLongitude(gapStart))
     }
 
     private fun roadSegmentId(db: SQLiteDatabase, name: String, coordinates: JSONArray,
@@ -2185,7 +2183,7 @@ class TrackingRepository(context: Context) {
             if (!latitude.isFinite() || !longitude.isFinite() ||
                 latitude !in -90.0..90.0 || longitude !in -180.0..180.0
             ) return null
-            val wrappedLongitude = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+            val wrappedLongitude = wrapLongitude(longitude)
             val x = floor(
                 WEB_MERCATOR_RADIUS_M * Math.toRadians(wrappedLongitude) / EXPLORED_CELL_SIZE_M
             ).toInt()

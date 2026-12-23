@@ -7,7 +7,7 @@ cloud-textured fog map.
 [Source and issues](https://github.com/AntnyGamer/Road-Conquest) ·
 [GNU AGPL v3 license](LICENSE)
 
-**1.0.5** enables configured Liftoff Monetize banner and optional rewarded placements, improves road-gap rendering at GPS-confirmed turns and intersections, repairs historical repeat-visit matching, and updates the Google Services build plugin. The 25-point reward and VIP ad-free entitlement remain unchanged. Existing accounts, storage, account/map Worker URLs, and backup formats remain unchanged. See the [release notes](RELEASE_NOTES.md) and [backup documentation](BACKUP_AND_CHALLENGES.md).
+**1.0.5** enables configured Liftoff Monetize banner and optional rewarded placements, improves road-gap rendering at GPS-confirmed turns and intersections, repairs historical repeat-visit matching, and updates the Google Services build plugin. The 25-point reward and VIP ad-free entitlement remain unchanged. Existing accounts, storage, account/map Worker URLs, and backup formats remain unchanged. See the [release notes](RELEASE_NOTES.md) and [backup documentation](documentation/BACKUP_AND_CHALLENGES.md).
 
 Earlier beta history is available in [GitHub Releases](https://github.com/AntnyGamer/Road-Conquest/releases).
 
@@ -34,7 +34,7 @@ The 1.0.5 source declares Android application ID `com.roadconquest.app` and inte
 
 ## Explore
 
-- Town overlays now show exploration percentages and bronze (25%), silver (50%), or gold (100%) badges. Completion uses the part of unlocked map tiles inside each town's original boundary. Earn 30 additional achievements, including a new Town Badges category. [Town completion details](TOWN_COMPLETION.md).
+- Town overlays now show exploration percentages and bronze (25%), silver (50%), or gold (100%) badges. Completion uses the part of unlocked map tiles inside each town's original boundary. Medals are based on unlocked-tile overlap, not road coverage; excluded holes and duplicate tiles do not count. Invalid or missing boundaries do not yield progress. Earned tiers and their one-time rewards survive later boundary corrections and full backups; silver and gold towns also count toward lower-tier achievements.
 - Settings opens to seven searchable categories, including a dedicated Backups & data section. Search by a category or control name; Back returns to the category list before leaving Settings.
 - The first-use Quick tour previews a discovery without location access, then highlights the real
   tracking, Layers, Trips/Badges/Goals, Garage and Settings controls. Skip it or replay it from
@@ -55,7 +55,7 @@ The 1.0.5 source declares Android application ID `com.roadconquest.app` and inte
   its edges. Good location fixes can unlock tiles while walking or stopped too, without
   adding driving miles. Existing exploration history remains visible in the new grid.
 - Earn 2 points per newly unlocked road, 35 per new town, 150 per state/region,
-  and 500 per country, plus smaller achievement and weekly bonuses. Starting places
+  and 500 per country, plus achievement and weekly bonuses (up to 195 points per UTC week). Starting places
   count toward exploration totals but earn no points or achievements. Previous
   point awards and purchased cosmetics remain intact. The compact map stats distinguish **Driving** miles/roads from **Exploration**
   tiles. Tap the labeled **Garage · ⚔ points** chip to open the shop. The bottom bar keeps
@@ -63,12 +63,12 @@ The 1.0.5 source declares Android application ID `com.roadconquest.app` and inte
   button. Settings organizes detailed totals into Driving, Exploration, Progression,
   Tracking, and Backups & data sections.
 - Open Garage & Shop to buy and equip car shapes, car colors, road colors, or the Golden
-  Road Conquest UI and launcher icon. Purchases are one-time and equipped cosmetics can be changed later.
+  Road Conquest UI and launcher icon. Purchases are one-time and equipped cosmetics can be changed later. Classic car, blue car, blue roads and standard UI are free; Golden Road Conquest costs 6,500 points unless included with VIP. Existing purchases and balances are preserved when prices or rewards change.
 - Choose Streets, Minimal, Night or Satellite maps, and a Light, Dark or phone-controlled appearance.
   Settings also offers optional town medals, car-follow mode (pauses on map gestures),
   Automatic/Miles/Kilometers distance labels, and keeping the screen awake only while the map is visible.
   All four choices are local display controls; map tracking and scoring stay unchanged.
-- **VIP (one-time $2.99 US purchase through Google Play, configured separately in Play Console):** remove banners/rewarded-ad offers, equip Gold car/road/UI cosmetics for free, and unlock trip extras: access up to 500 recent drives instead of the free 100, share text summaries, and save GPX routes with optional start/end redaction. Existing point purchases remain owned. Basic drive summaries, 100-trip history, animated replay and full progress backups/restores **remain free**. Play restores VIP after reinstall. VIP requires an active `vip_lifetime` product (see [VIP setup](PLAY_VIP_SETUP.md)).
+- **VIP (one-time $2.99 US purchase through Google Play, configured separately in Play Console):** remove banners/rewarded-ad offers, equip Gold car/road/UI cosmetics for free, and unlock trip extras: access up to 500 recent drives instead of the free 100, share text summaries, and save GPX routes with optional start/end redaction. Existing point purchases remain owned. Basic drive summaries, 100-trip history, animated replay and full progress backups/restores **remain free**. Play restores VIP after reinstall. VIP requires an active `vip_lifetime` product (see [VIP setup](documentation/PLAY_VIP_SETUP.md)).
 - Use the map overlay button to highlight countries, states/regions, or towns, or choose **Explore nearby** for an on-device 5×5-tile progress check at the visible map center. Walking can reveal tiles; only driving earns road credit. Tap a highlighted area for population, area and visit dates when available.
 - Tap an unlocked road for its name, saved length, first-unlocked time, last-driven time and times driven.
 - Browse achievements by **Road Conquest**, **Mileage**, **Exploration**, and **Ad Rewards**. Retired low-battery Bonus challenges and their empty category are no longer shown.
@@ -160,7 +160,7 @@ These choices keep the progression system from adding continuous background netw
 ## Build and verify
 
 Open the project in Android Studio with JDK 21 or newer, Android SDK 37.0 and Build Tools 36.0.0.
-The wrapper pins Gradle 9.8.2 with a verified checksum and Android Gradle Plugin 9.5.0.
+The wrapper pins Gradle 9.9.4 with a verified checksum and Android Gradle Plugin 9.5.3.
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease :app:bundleRelease
@@ -192,12 +192,12 @@ unused increasing `versionCode` and a distinct GitHub tag; two-part and three-pa
 Override the account endpoint with the Gradle property
 `ROADCONQUEST_ACCOUNT_API_URL=https://accounts.example.com`. Local matching recognizes repeat visits to previously verified roads on-device and sends other matching
 traces to the Geoapify gateway, configured with `ROADCONQUEST_MAP_GATEWAY_URL`.
-See [service order, fallback behavior and configuration](SERVICE_PROVIDERS.md).
+See [service order, fallback behavior and configuration](documentation/SERVICE_PROVIDERS.md).
 Geoapify's shared free allowance is capped by the gateway, and unmatched GPS remains saved
 when the provider is unavailable.
 
 Administrative overlay boundaries are requested only after the user enables an overlay; results are cached and requests are throttled. The APK reads the active provider from `OVERLAY_PROVIDER.txt` on this repository’s `main` branch so the service can be switched or disabled without an app update. Custom builds can point at another remote config with `ROADCONQUEST_PLACE_OVERLAY_CONFIG_URL=https://example.com/overlay-provider.txt`.
-See [server setup](server/README.md) and the [physical-device checklist](ANDROID_TEST_CHECKLIST.md).
+See [server setup](server/README.md), [Cloudflare Pages setup](documentation/SITE_SETUP.md), [Android lint guidance](documentation/LINT_TRIAGE.md), and the [physical-device checklist](documentation/ANDROID_TEST_CHECKLIST.md).
 
 ## Google Play submission
 
@@ -270,7 +270,7 @@ it needs a Road Conquest sign-in and internet access to get the account-bound ke
 **Readable ZIP** exports CSV files for analysis, but is unencrypted, contains precise
 location history, and cannot be restored. Neither file is uploaded automatically.
 Restore rejects altered secure backups and excludes imported history from new verified
-leaderboard or weekly challenge credit. Retired Play-signed ZIP and passphrase-encrypted .rcbackup files are no longer importable. See [backup and restore details](BACKUP_AND_CHALLENGES.md)
+leaderboard or weekly challenge credit. Retired Play-signed ZIP and passphrase-encrypted .rcbackup files are no longer importable. See [backup and restore details](documentation/BACKUP_AND_CHALLENGES.md)
 and [server key management](server/README.md#protected-local-backups).
 
 When enabled and available, verified scoring sends precise live GPS batches with Play Integrity
@@ -292,7 +292,7 @@ styles, map data, imagery and dependencies retain their own licenses and service
 ## License
 
 The proposed community feed, automated moderation and optional Forum Plus setup are documented in
-[COMMUNITY_FORUM.md](COMMUNITY_FORUM.md). The forum defaults off until its server configuration is ready.
+[COMMUNITY_FORUM.md](documentation/COMMUNITY_FORUM.md). The forum defaults off until its server configuration is ready.
 
 Road Conquest's original source is licensed under GNU Affero General Public License v3 only
 (`AGPL-3.0-only`). The complete license is in [LICENSE](LICENSE) and bundled with the app.

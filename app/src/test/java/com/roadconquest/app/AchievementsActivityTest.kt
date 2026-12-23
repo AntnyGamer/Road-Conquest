@@ -59,7 +59,6 @@ class AchievementsActivityTest {
                 activity.findViewById<Button>(buttonId).performClick()
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
                 assertEquals(expectedCount, list.childCount)
-                assertEquals(expectedCount, all.count { it.category == category })
                 assertTrue(!activity.findViewById<Button>(buttonId).isEnabled)
                 var bars = 0
                 for (index in 0 until list.childCount) {

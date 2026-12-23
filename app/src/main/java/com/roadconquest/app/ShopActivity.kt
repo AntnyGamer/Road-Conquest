@@ -12,9 +12,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import com.roadconquest.app.billing.VipBilling
 import com.roadconquest.app.billing.VipEntitlement
 import com.roadconquest.app.data.ProgressionRepository
@@ -32,6 +29,7 @@ import com.roadconquest.app.progression.ShopItem
 import com.roadconquest.app.util.Appearance
 import com.roadconquest.app.util.Prefs
 import com.roadconquest.app.util.ForegroundSession
+import com.roadconquest.app.util.ScreenInsets
 import com.roadconquest.app.ads.ScreenAds
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -76,15 +74,10 @@ class ShopActivity : Activity() {
         appliedGoldUi = Prefs.isGoldUiEnabled(this)
         setTheme(Appearance.themeRes(this))
         super.onCreate(savedInstanceState)
-        WindowCompat.enableEdgeToEdge(window)
-        val lightSystemBars = !Appearance.isDark(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightSystemBars
-            isAppearanceLightNavigationBars = lightSystemBars
-        }
+        ScreenInsets.enableThemedEdgeToEdge(this)
         setContentView(R.layout.activity_shop)
         findViewById<Button>(R.id.backNavButton).setOnClickListener { finish() }
-        applyInsets()
+        ScreenInsets.applySystemBarPadding(findViewById<android.view.View>(R.id.shopRoot), preserveExistingPadding = false)
         pointsText = findViewById(R.id.shopPointsText)
         progressText = findViewById(R.id.shopProgressText)
         items = findViewById(R.id.shopItems)
@@ -359,16 +352,6 @@ class ShopActivity : Activity() {
         CosmeticType.CAR_COLOR -> "Car colors"
         CosmeticType.ROAD_COLOR -> "Road colors"
         CosmeticType.APP_THEME -> "App themes"
-    }
-
-    private fun applyInsets() {
-        val root = findViewById<android.view.View>(R.id.shopRoot)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()

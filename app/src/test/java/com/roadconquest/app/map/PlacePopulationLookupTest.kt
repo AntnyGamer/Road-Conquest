@@ -4,6 +4,7 @@ import com.roadconquest.app.data.PlaceKind
 import org.robolectric.RuntimeEnvironment
 import org.junit.Assert.*
 import org.junit.Test
+import java.lang.management.ManagementFactory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -31,7 +32,7 @@ class PlacePopulationLookupTest {
             PlacePopulationLookup.withLookupLock("same-place") {
                 enter()
                 firstEntered.countDown()
-                try { releaseFirst.await(5, TimeUnit.SECONDS) }
+                try { releaseFirst.await(15, TimeUnit.SECONDS) }
                 finally { concurrent.decrementAndGet() }
             }
         }
@@ -39,7 +40,7 @@ class PlacePopulationLookupTest {
             PlacePopulationLookup.withLookupLock("same-place") {
                 enter()
                 secondEntered.countDown()
-                try { releaseSecond.await(5, TimeUnit.SECONDS) }
+                try { releaseSecond.await(15, TimeUnit.SECONDS) }
                 finally { concurrent.decrementAndGet() }
             }
         }
@@ -56,6 +57,17 @@ class PlacePopulationLookupTest {
             }
         }
         val threads = listOf(first, second, third, other)
+        // Observe the actual monitor owner instead of treating 100 ms of scheduling silence as proof.
+        fun assertBlockedBy(waiter: Thread, owner: Thread, entered: CountDownLatch, message: String) {
+            val mxBean = ManagementFactory.getThreadMXBean()
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (entered.count != 0L && System.nanoTime() < deadline) {
+                val info = mxBean.getThreadInfo(waiter.id)
+                if (info?.threadState == Thread.State.BLOCKED && info.lockOwnerId == owner.id) return
+                Thread.sleep(2)
+            }
+            fail(message)
+        }
         first.start()
         try {
             assertTrue(firstEntered.await(5, TimeUnit.SECONDS))
@@ -63,7 +75,7 @@ class PlacePopulationLookupTest {
             other.start()
             assertTrue("Unrelated places remain independent",
                 otherPlaceEntered.await(5, TimeUnit.SECONDS))
-            assertFalse("Second lookup must wait", secondEntered.await(100, TimeUnit.MILLISECONDS))
+            assertBlockedBy(second, first, secondEntered, "Second lookup must wait for the first monitor")
             // The first monitor is still reserved by the second caller when
             // first exits, even though the first request is already complete.
             releaseFirst.countDown()
@@ -71,8 +83,7 @@ class PlacePopulationLookupTest {
             first.join(5_000)
             assertFalse(first.isAlive)
             third.start()
-            assertFalse("Third lookup must not bypass waiting second",
-                thirdEntered.await(100, TimeUnit.MILLISECONDS))
+            assertBlockedBy(third, second, thirdEntered, "Third lookup must not bypass waiting second")
         } finally {
             releaseFirst.countDown()
             releaseSecond.countDown()

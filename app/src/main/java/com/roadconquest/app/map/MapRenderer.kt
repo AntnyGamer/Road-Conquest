@@ -18,6 +18,7 @@ import com.roadconquest.app.data.TrackingRepository
 import com.roadconquest.app.data.ProgressionRepository
 import com.roadconquest.app.data.PlaceKind
 import com.roadconquest.app.util.Prefs
+import com.roadconquest.app.util.wrapLongitude
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -894,9 +895,8 @@ class MapRenderer(
         val bottomLeft = unwrappedCorner(0f, height, centerLongitude).longitude
         val minLongitude = minOf(topLeft, topRight, bottomRight, bottomLeft)
         val maxLongitude = maxOf(topLeft, topRight, bottomRight, bottomLeft)
-        fun wrappedLongitude(longitude: Double) = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
-        val east = wrappedLongitude(maxLongitude)
-        val west = wrappedLongitude(minLongitude)
+        val east = wrapLongitude(maxLongitude)
+        val west = wrapLongitude(minLongitude)
         val revision = viewportRevision
         queryAgain = false
         queryRoadsAgain = false
@@ -917,20 +917,19 @@ class MapRenderer(
                 val longitudeSpan = if (east >= west) east - west else east - west + 360.0
                 val lonPad = longitudeSpan * FogBitmapRenderer.VIEWPORT_PADDING_MULTIPLIER +
                     fadePad / cos(Math.toRadians((north + south) / 2)).coerceAtLeast(0.01)
-                fun wrap(longitude: Double) = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
                 val querySpan = (longitudeSpan + 2 * lonPad).coerceAtMost(360.0)
                 // At world overview scale, individual screen corners may be
                 // several wrapped copies apart. Load ALL persisted grid cells so
                 // the world bitmap never loses remote explored territory.
                 val worldOverview = cameraPosition.zoom < FogBitmapRenderer.MIN_FOG_REVEAL_ZOOM
-                val queryWest = if (worldOverview || querySpan >= 360.0) -180.0 else wrap(west - lonPad)
-                val queryEast = if (worldOverview || querySpan >= 360.0) 180.0 else wrap(east + lonPad)
+                val queryWest = if (worldOverview || querySpan >= 360.0) -180.0 else wrapLongitude(west - lonPad)
+                val queryEast = if (worldOverview || querySpan >= 360.0) 180.0 else wrapLongitude(east + lonPad)
                 val queryNorth = if (worldOverview) 90.0 else (north + latPad).coerceAtMost(90.0)
                 val querySouth = if (worldOverview) -90.0 else (south - latPad).coerceAtLeast(-90.0)
                 val footprint = RoadQueryBounds(
                     queryNorth,
                     querySouth,
-                    if (worldOverview) 0.0 else wrap((minLongitude + maxLongitude) / 2.0),
+                    if (worldOverview) 0.0 else wrapLongitude((minLongitude + maxLongitude) / 2.0),
                     if (worldOverview) 360.0 else querySpan
                 )
                 val queryRoads = loadRoads && cameraPosition.zoom >= FogBitmapRenderer.MIN_ROAD_ZOOM &&
