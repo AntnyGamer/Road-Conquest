@@ -11,7 +11,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 37], manifest = Config.NONE)
+// These deterministic fixtures do not depend on Android API behavior.
+@Config(sdk = [37], manifest = Config.NONE)
 class OverlayFeatureReuseTest {
     private fun place(json: String, index: Int = 0) = PlaceOverlayData(
         "key-$index", "Name \"$index\"\n雪", PlaceKind.STATE,

@@ -93,6 +93,53 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Preflight pinned release tooling and MapLibre symbols
+        shell: bash
+        run: |
+          set -euo pipefail
+          maplibre_version=$(sed -n 's/.*org\.maplibre\.gl:android-sdk-opengl:\([^"]*\).*/\1/p' app/build.gradle.kts)
+          if [ "$maplibre_version" != "13.8.1" ]; then
+            echo "::error::Update the pinned MapLibre symbol archive/checksum for version $maplibre_version."
+            exit 1
+          fi
+          symbols_archive="$RUNNER_TEMP/maplibre-opengl-release-symbols.tar.gz"
+          symbols_url="https://github.com/maplibre/maplibre-native/releases/download/android-v$maplibre_version/debug-symbols-maplibre-android-opengl-release-android-v$maplibre_version.tar.gz"
+          curl --fail --location --retry 3 --retry-delay 2 "$symbols_url" --output "$symbols_archive"
+          echo "81ec83165f642ec5e556d0bafb80d14befcd5eec84504da8e3b851d535308f95  $symbols_archive" | sha256sum -c -
+
+          symbols_dir="$RUNNER_TEMP/maplibre-symbols"
+          rm -rf "$symbols_dir"
+          mkdir -p "$symbols_dir"
+          tar -xzf "$symbols_archive" -C "$symbols_dir"
+          mapfile -t symbol_libs < <(find "$symbols_dir" -type f -name 'libmaplibre.so' | sort)
+          if [ "${#symbol_libs[@]}" -ne 4 ]; then
+            echo "::error::Expected four MapLibre ABI symbol libraries, found ${#symbol_libs[@]}."
+            find "$symbols_dir" -maxdepth 4 -type f -print
+            exit 1
+          fi
+
+          # Catch malformed/duplicate ABI directories before compiling the app.
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            matches=()
+            for symbol_so in "${symbol_libs[@]}"; do
+              if [ "$(basename "$(dirname "$symbol_so")")" = "$abi" ]; then
+                matches+=("$symbol_so")
+              fi
+            done
+            if [ "${#matches[@]}" -ne 1 ]; then
+              echo "::error::Expected exactly one MapLibre symbol library for $abi."
+              exit 1
+            fi
+            symbol_build_id=$(readelf -n "${matches[0]}" | sed -n 's/.*Build ID: //p' | head -n 1)
+            test -n "$symbol_build_id"
+          done
+
+          bundletool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" \
+            --output "$bundletool"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $bundletool" | sha256sum -c -
+
       - name: Verify live national Census municipality boundary service
         run: python3 tools/check_us_municipality_source.py
       - name: Set up JDK 21
@@ -135,26 +182,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          maplibre_version=$(sed -n 's/.*org\.maplibre\.gl:android-sdk-opengl:\([^"]*\).*/\1/p' app/build.gradle.kts)
-          if [ "$maplibre_version" != "13.8.0" ]; then
-            echo "::error::Update the pinned MapLibre symbol archive/checksum for version $maplibre_version."
-            exit 1
-          fi
-          symbols_archive="$RUNNER_TEMP/maplibre-opengl-release-symbols.tar.gz"
-          symbols_url="https://github.com/maplibre/maplibre-native/releases/download/android-v13.8.0/debug-symbols-maplibre-android-opengl-release-android-v13.8.0.tar.gz"
-          curl --fail --location --retry 3 --retry-delay 2 "$symbols_url" --output "$symbols_archive"
-          echo "47b24923680d0606f6bba31159ac20aa83333ef7c25ce0f865d31b7deb537811  $symbols_archive" | sha256sum -c -
-
           symbols_dir="$RUNNER_TEMP/maplibre-symbols"
-          rm -rf "$symbols_dir"
-          mkdir -p "$symbols_dir"
-          tar -xzf "$symbols_archive" -C "$symbols_dir"
           mapfile -t symbol_libs < <(find "$symbols_dir" -type f -name 'libmaplibre.so' | sort)
-          if [ "${#symbol_libs[@]}" -ne 4 ]; then
-            echo "::error::Expected four MapLibre ABI symbol libraries, found ${#symbol_libs[@]}."
-            find "$symbols_dir" -maxdepth 4 -type f -print
-            exit 1
-          fi
 
           # Keep all four full, unstripped MapLibre symbol files embedded
           # in the Play AAB. The ABI build IDs must match the packaged native
@@ -196,10 +225,6 @@ jobs:
         run: |
           set -euo pipefail
           bundletool="$RUNNER_TEMP/bundletool-all-1.18.3.jar"
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar" \
-            --output "$bundletool"
-          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $bundletool" | sha256sum -c -
           java -jar "$bundletool" validate --bundle=app/build/outputs/bundle/release/app-release.aab
 
       - name: Verify Liftoff ad configuration and Android Advertising ID

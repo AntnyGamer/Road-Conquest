@@ -12,7 +12,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31, 37], manifest = Config.NONE)
+// These deterministic fixtures do not depend on Android API behavior.
+@Config(sdk = [37], manifest = Config.NONE)
 class PlaceOverlayStateTest {
     private val first = """{"type":"Polygon","coordinates":[[[98.8106,-34.0223],[98.8206,-34.0223],[98.8206,-34.0123],[98.8106,-34.0123],[98.8106,-34.0223]]]}"""
     private val second = """{"type":"Polygon","coordinates":[[[-75.6948,55.7051],[-75.6848,55.7051],[-75.6848,55.7151],[-75.6948,55.7151],[-75.6948,55.7051]]]}"""
