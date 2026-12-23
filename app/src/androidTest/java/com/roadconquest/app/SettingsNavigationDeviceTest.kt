@@ -1,7 +1,6 @@
 package com.roadconquest.app
 
 import android.graphics.Bitmap
-import android.os.SystemClock
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -57,7 +56,6 @@ class SettingsNavigationDeviceTest {
 
     private fun capture(name: String) {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        SystemClock.sleep(250)
         InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { save(name, it) }
     }
     private fun save(name: String, bitmap: Bitmap) {
