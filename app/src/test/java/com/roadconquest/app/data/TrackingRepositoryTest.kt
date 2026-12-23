@@ -1039,6 +1039,12 @@ class TrackingRepositoryTest {
         assertEquals("Tap Me", road!!.name)
         assertEquals(85.0, repository.roadLengthMeters(road), 5.0)
         assertNull(repository.findRoadNear(40.01, -74.0005, 30.0))
+        // A 180-degree longitude pad must cover the world, not a zero-width box.
+        assertEquals(road.segmentId, repository.findRoadNear(40.0, -74.0005, 20_100_000.0)?.segmentId)
+        assertNull(repository.findRoadNear(40.0, -74.0005, Double.NaN))
+        assertNull(repository.findRoadNear(40.0, -74.0005, Double.POSITIVE_INFINITY))
+        assertNull(repository.findRoadNear(91.0, -74.0005, 20_100_000.0))
+        assertNull(repository.findRoadNear(40.0, 181.0, 20_100_000.0))
     }
 
     @Test fun localRoadDistanceReusesVerticesAcrossValidMultiSegmentPolyline() {
@@ -1049,6 +1055,8 @@ class TrackingRepositoryTest {
         assertNotNull(repository.findUnambiguousPreviouslyDrivenRoadNear(40.0, -73.99995))
         assertNotNull(repository.findUnambiguousPreviouslyDrivenRoadNear(40.0001, -73.99975))
         assertNull(repository.findUnambiguousPreviouslyDrivenRoadNear(40.0, -73.99975))
+        assertNull(repository.findUnambiguousPreviouslyDrivenRoadNear(40.0, -73.99995, snapRadiusMeters = Double.NaN))
+        assertNull(repository.findUnambiguousPreviouslyDrivenRoadNear(40.0, -73.99995, exclusionRadiusMeters = Double.POSITIVE_INFINITY))
     }
 
     @Test fun ambiguousParallelSavedRoadsCannotResolveGpsLocally() {

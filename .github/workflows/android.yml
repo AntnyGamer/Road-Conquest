@@ -81,7 +81,131 @@ jobs:
             "$(pg_config --bindir)/pg_ctl" -D "$ci_pg_data" -m fast -w stop
           fi
 
-  verify:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      ROADCONQUEST_LIFTOFF_APP_ID: ${{ secrets.LIFTOFF_APP_ID }}
+      ROADCONQUEST_LIFTOFF_BANNER_ID: ${{ secrets.LIFTOFF_BANNER_ID }}
+      ROADCONQUEST_LIFTOFF_REWARDED_ID: ${{ secrets.LIFTOFF_REWARDED_ID }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Reuse cached dependencies across version bumps and CI jobs. Save only
+      # after a successful job so a failed download cannot seed an exact key.
+      - name: Restore shared Gradle dependency cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
+            setup-java-Linux-x64-gradle-
+      - name: Configure and validate Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: external
+      - name: Ensure Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=()
+          if [ ! -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            packages+=("platforms;android-37.0")
+          fi
+          if [ ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]; then
+            packages+=("build-tools;36.0.0")
+          fi
+          if [ "${#packages[@]}" -gt 0 ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "${packages[@]}"
+          fi
+      - name: Cache downloaded Robolectric Android SDKs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: roadconquest-robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts') }}-${{ matrix.shard }}
+          restore-keys: |
+            roadconquest-robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts') }}-
+            roadconquest-robolectric-${{ runner.os }}-
+      - name: Run isolated Android unit-test shard
+        run: bash tools/ci_gradle.sh :app:testDebugUnitTest -PROADCONQUEST_TEST_SHARD_COUNT=4 -PROADCONQUEST_TEST_SHARD_INDEX=${{ matrix.shard }} --no-daemon --console=plain
+      - name: Save shard test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-unit-test-reports-${{ matrix.shard }}
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: error
+          retention-days: 14
+
+  competition-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ROADCONQUEST_LIFTOFF_APP_ID: ${{ secrets.LIFTOFF_APP_ID }}
+      ROADCONQUEST_LIFTOFF_BANNER_ID: ${{ secrets.LIFTOFF_BANNER_ID }}
+      ROADCONQUEST_LIFTOFF_REWARDED_ID: ${{ secrets.LIFTOFF_REWARDED_ID }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      # Reuse cached dependencies across version bumps and CI jobs. Save only
+      # after a successful job so a failed download cannot seed an exact key.
+      - name: Restore shared Gradle dependency cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
+            setup-java-Linux-x64-gradle-
+      - name: Configure and validate Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: external
+      - name: Ensure Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=()
+          if [ ! -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            packages+=("platforms;android-37.0")
+          fi
+          if [ ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]; then
+            packages+=("build-tools;36.0.0")
+          fi
+          if [ "${#packages[@]}" -gt 0 ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "${packages[@]}"
+          fi
+      - name: Verify internal competition build configuration
+        run: bash tools/ci_gradle.sh :app:compileReleaseKotlin -PROADCONQUEST_LEADERBOARDS_VISIBLE=true --no-daemon --console=plain
+
+  release-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -147,10 +271,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Restore Gradle build state
+      # Reuse cached dependencies across version bumps and CI jobs. Save only
+      # after a successful job so a failed download cannot seed an exact key.
+      - name: Restore shared Gradle dependency cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
+            setup-java-Linux-x64-gradle-
+      - name: Configure and validate Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-provider: basic
+          cache-provider: external
       - name: Ensure Android SDK packages
         shell: bash
         run: |
@@ -165,10 +302,8 @@ jobs:
           if [ "${#packages[@]}" -gt 0 ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "${packages[@]}"
           fi
-      - name: Verify internal competition build configuration
-        run: ./gradlew :app:compileReleaseKotlin -PROADCONQUEST_LEADERBOARDS_VISIBLE=true --no-daemon --console=plain
-      - name: Test, lint and build
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleRelease :app:bundleRelease --no-daemon --console=plain
+      - name: Lint and build release
+        run: bash tools/ci_gradle.sh :app:lintDebug :app:lintRelease :app:assembleRelease :app:bundleRelease --no-daemon --console=plain
       - name: Verify Play deobfuscation metadata
         shell: bash
         run: |
@@ -321,7 +456,6 @@ jobs:
           name: android-verification
           path: |
             app/build/reports/
-            app/build/test-results/
           retention-days: 14
       - name: Mark the CI App Bundle as unsigned
         shell: bash
@@ -359,10 +493,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Restore Gradle build state
+      # Reuse cached dependencies across version bumps and CI jobs. Save only
+      # after a successful job so a failed download cannot seed an exact key.
+      - name: Restore shared Gradle dependency cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ github.job }}-
+            roadconquest-gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-
+            setup-java-Linux-x64-gradle-
+      - name: Configure and validate Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-provider: basic
+          cache-provider: external
       - name: Ensure compile SDK
         shell: bash
         run: |
@@ -396,7 +543,7 @@ jobs:
       # Compile before booting the emulator. Cold dependency downloads and compilation
       # must not consume the device-test timeout or compete with Android's startup work.
       - name: Build device-test APKs
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+        run: bash tools/ci_gradle.sh :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
       - name: Reclaim SDK space only when needed
         if: matrix.api-level == 31 || matrix.api-level == '37.0'
         shell: bash
@@ -444,7 +591,7 @@ jobs:
           retention-days: 14
 
   release-startup:
-    needs: verify
+    needs: release-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -510,6 +657,60 @@ jobs:
           name: release-startup-api-${{ matrix.api-level }}
           path: ${{ runner.temp }}/startup-results/
           retention-days: 14
+
+  # Preserve the existing required check name. Never pass on skipped, failed,
+  # or cancelled dependencies, including either emulator API level.
+  verify:
+    if: always()
+    needs: [unit-tests, competition-config, release-build, account-server, map-integration, release-startup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Verify every required job succeeded
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ needs.unit-tests.result }}" = success
+          test "${{ needs.competition-config.result }}" = success
+          test "${{ needs.release-build.result }}" = success
+          test "${{ needs.account-server.result }}" = success
+          test "${{ needs.map-integration.result }}" = success
+          test "${{ needs.release-startup.result }}" = success
+      - name: Verify all four shards produced distinct test reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'android-unit-test-reports-*' --dir "$RUNNER_TEMP/android-shards"
+          python3 - "$RUNNER_TEMP/android-shards" <<'PY'
+          from pathlib import Path
+          import sys
+          import xml.etree.ElementTree as ET
+          root = Path(sys.argv[1])
+          seen = set()
+          total = 0
+          for shard in range(4):
+              directory = root / f"android-unit-test-reports-{shard}"
+              reports = sorted(directory.rglob("TEST-*.xml"))
+              assert reports, f"No XML results for shard {shard}"
+              count = 0
+              for report in reports:
+                  suite = ET.parse(report).getroot()
+                  name = suite.attrib["name"]
+                  assert name not in seen, f"Duplicate test suite: {name}"
+                  seen.add(name)
+                  assert int(suite.attrib.get("failures", 0)) == 0, name
+                  assert int(suite.attrib.get("errors", 0)) == 0, name
+                  count += int(suite.attrib["tests"])
+              assert count > 0, f"No tests executed in shard {shard}"
+              total += count
+              print(f"Shard {shard}: {count} tests")
+          print(f"Total: {total} tests across {len(seen)} suites")
+          PY
 
   release:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/battery-and-rendering-review')

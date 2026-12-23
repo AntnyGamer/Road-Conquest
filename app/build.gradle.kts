@@ -48,8 +48,8 @@ android {
         applicationId = "com.roadconquest.app"
         minSdk = 31
         targetSdk = 37
-        versionCode = 102
-        versionName = "1.0.5"
+        versionCode = 103
+        versionName = "1.0.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["timeout_msec"] = "120000"
         val escapedAccountApiUrl = accountApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
@@ -97,7 +97,31 @@ android {
     }
 }
 
+// CI partitions compiled test classes, not source filenames or test methods.
+// Keep nested classes with their owning suite. The default local task still
+// runs every test, with the same per-class Robolectric process isolation.
+val shardCountProperty = providers.gradleProperty("ROADCONQUEST_TEST_SHARD_COUNT").orNull
+val shardIndexProperty = providers.gradleProperty("ROADCONQUEST_TEST_SHARD_INDEX").orNull
+require((shardCountProperty == null) == (shardIndexProperty == null)) {
+    "Set both ROADCONQUEST_TEST_SHARD_COUNT and ROADCONQUEST_TEST_SHARD_INDEX, or neither."
+}
+val testShardCount = shardCountProperty?.toInt() ?: 1
+val testShardIndex = shardIndexProperty?.toInt() ?: 0
+require(testShardCount in 1..32 && testShardIndex in 0 until testShardCount) {
+    "Invalid Android unit-test shard."
+}
+
 tasks.withType<Test>().configureEach {
+    if (testShardCount > 1) {
+        inputs.property("roadConquestTestShardCount", testShardCount)
+        inputs.property("roadConquestTestShardIndex", testShardIndex)
+        include(org.gradle.api.specs.Spec<org.gradle.api.file.FileTreeElement> { entry ->
+            entry.isDirectory || Math.floorMod(
+                entry.relativePath.pathString.substringBefore('$').removeSuffix(".class").hashCode(),
+                testShardCount
+            ) == testShardIndex
+        })
+    }
     // Isolate Robolectric's legacy UI, native Canvas and SQLite backends on every host.
     // Sharing their native runtime can corrupt JNI bindings on Windows and Linux.
     forkEvery = 1

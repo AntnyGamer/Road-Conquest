@@ -39,6 +39,17 @@ class CsvUtilTest {
         }
     }
 
+    @Test fun columnLimitAppliesEvenToAnEmptyFinalFieldAtEof() {
+        val twenty = List(19) { "x" } + ""
+        val row = twenty.joinToString(",")
+        for (ending in listOf("", "\n", "\r\n")) {
+            assertEquals(twenty, CsvReader(java.io.StringReader(row + ending)).next())
+            assertThrows(IllegalArgumentException::class.java) {
+                CsvReader(java.io.StringReader(row + "," + ending)).next()
+            }
+        }
+    }
+
     @Test fun neutralizesFormulasHiddenAfterUnicodeFormatOrControlCharacters() {
         listOf("\uFEFF=1+1", "\u200B@SUM(A1)", "\u0000+1", "\u200B  -1").forEach {
             assertEquals("'$it", CsvUtil.escape(it))

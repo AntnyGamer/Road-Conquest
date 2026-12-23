@@ -89,7 +89,7 @@ class TrackingRepository(context: Context) {
         synchronized(dbHelper.historyLock) {
             if (historyGeneration != dbHelper.historyGeneration) return false
             val center = FogGrid.center(tile)
-            return dbHelper.writableDatabase.insertWithOnConflict(
+            val inserted = dbHelper.writableDatabase.insertWithOnConflict(
                 "explored_grid", null, ContentValues().apply {
                     put("grid_row", tile.row)
                     put("grid_col", tile.column)
@@ -99,6 +99,8 @@ class TrackingRepository(context: Context) {
                         ?: System.currentTimeMillis())
                 }, SQLiteDatabase.CONFLICT_IGNORE
             ) != -1L
+            if (inserted) dbHelper.noteExploredGridInsert()
+            return inserted
         }
     }
 
@@ -133,8 +135,7 @@ class TrackingRepository(context: Context) {
         exploredCoordinatesInBounds("explored_grid", north, east, south, west)
 
     internal fun exploredGridState(): Pair<Long, Long> = synchronized(dbHelper.historyLock) {
-        dbHelper.historyGeneration to dbHelper.readableDatabase.rawQuery("SELECT COUNT(*) FROM explored_grid", null)
-            .use { check(it.moveToFirst()); it.getLong(0) }
+        dbHelper.historyGeneration to dbHelper.exploredGridCount(dbHelper.readableDatabase)
     }
 
     /**
@@ -1911,9 +1912,9 @@ class TrackingRepository(context: Context) {
             (METERS_PER_DEGREE * cos(Math.toRadians(latitude)).coerceAtLeast(0.01))).coerceAtMost(180.0)
         return getRoadsInBounds(
             (latitude + latitudePad).coerceAtMost(90.0),
-            wrapLongitude(longitude + longitudePad),
+            if (longitudePad >= 180.0) 180.0 else wrapLongitude(longitude + longitudePad),
             (latitude - latitudePad).coerceAtLeast(-90.0),
-            wrapLongitude(longitude - longitudePad),
+            if (longitudePad >= 180.0) -180.0 else wrapLongitude(longitude - longitudePad),
             Int.MAX_VALUE
         )
     }
@@ -1930,6 +1931,7 @@ class TrackingRepository(context: Context) {
     ): RoadRecord? {
         if (!latitude.isFinite() || !longitude.isFinite() ||
             latitude !in -90.0..90.0 || longitude !in -180.0..180.0 ||
+            !snapRadiusMeters.isFinite() || !exclusionRadiusMeters.isFinite() ||
             snapRadiusMeters <= 0.0 || exclusionRadiusMeters <= snapRadiusMeters
         ) return null
         val roads = nearbyRoadCandidates(latitude, longitude, exclusionRadiusMeters)
@@ -1948,7 +1950,10 @@ class TrackingRepository(context: Context) {
 
     @Synchronized
     fun findRoadNear(latitude: Double, longitude: Double, radiusMeters: Double): RoadRecord? {
-        if (!latitude.isFinite() || !longitude.isFinite() || radiusMeters <= 0.0) return null
+        if (!latitude.isFinite() || !longitude.isFinite() ||
+            latitude !in -90.0..90.0 || longitude !in -180.0..180.0 ||
+            !radiusMeters.isFinite() || radiusMeters <= 0.0
+        ) return null
         val candidates = nearbyRoadCandidates(latitude, longitude, radiusMeters)
         var best: RoadRecord? = null
         var bestDistance = radiusMeters

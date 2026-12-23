@@ -1,3 +1,19 @@
+# Road Conquest 1.0.6
+
+## Changes since published 1.0.5
+
+- **Faster map and progression statistics:** Reuse the exact shared mile-tile count between committed unique tile inserts; invalidate it after history restore, reset, or raw database access.
+- **Faster road grouping:** Stop checking polyline segments as soon as the existing join tolerance is satisfied, with no change to road grouping rules.
+- **Road search correctness:** Reject invalid coordinates and non-finite radii, and correctly include every longitude when the search covers the entire globe.
+- **Backup validation:** Enforce the CSV field-count limit even when a trailing empty field ends directly at EOF.
+- **Faster CI:** Split the full Android unit suite into four independent shards without removing tests or changing Robolectric process isolation. Run lint, release packaging, internal competition compilation, and emulator startup checks on independent paths. Require every job and all four distinct test-report sets to succeed before release signing/publication. Reuse dependency caches across version changes and retry only transient repository-download failures.
+
+**Build:** Android `versionName` **1.0.6**, `versionCode` **103** (Android API 31+, target API 37). Intended GitHub release tag `v1.0.6`. Google Play publication remains separate; confirm version code 103 is unused before uploading.
+
+**Compatibility:** No account or database migration, application ID, signing key, stored history format, backup format, or service URL change.
+
+---
+
 # Road Conquest 1.0.5
 
 ## Changes since published 1.0.4

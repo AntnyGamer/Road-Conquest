@@ -95,10 +95,10 @@ internal object RoadGrouping {
         val a = first.coordinates ?: return false
         val b = second.coordinates ?: return false
         if (a.size < 4 || b.size < 4) return false
-        return endpointToPolylineMeters(a[0], a[1], b) <= tolerance ||
-            endpointToPolylineMeters(a[a.size - 2], a[a.size - 1], b) <= tolerance ||
-            endpointToPolylineMeters(b[0], b[1], a) <= tolerance ||
-            endpointToPolylineMeters(b[b.size - 2], b[b.size - 1], a) <= tolerance
+        return endpointWithinPolyline(a[0], a[1], b, tolerance) ||
+            endpointWithinPolyline(a[a.size - 2], a[a.size - 1], b, tolerance) ||
+            endpointWithinPolyline(b[0], b[1], a, tolerance) ||
+            endpointWithinPolyline(b[b.size - 2], b[b.size - 1], a, tolerance)
     }
 
     private fun boundsCanTouch(first: Road, second: Road, tolerance: Double): Boolean {
@@ -148,11 +148,12 @@ internal object RoadGrouping {
         return output
     }
 
-    private fun endpointToPolylineMeters(
+    private fun endpointWithinPolyline(
         latitude: Double,
         longitude: Double,
-        coordinates: DoubleArray
-    ): Double {
+        coordinates: DoubleArray,
+        tolerance: Double
+    ): Boolean {
         val latitudeRadians = Math.toRadians(latitude)
         val cosLatitude = cos(latitudeRadians).coerceAtLeast(0.01)
         fun x(otherLongitude: Double): Double {
@@ -162,7 +163,8 @@ internal object RoadGrouping {
         fun y(otherLatitude: Double): Double =
             EARTH_RADIUS_M * Math.toRadians(otherLatitude - latitude)
 
-        var best = Double.POSITIVE_INFINITY
+        // Stop at the first segment within tolerance; the precise minimum is
+        // unnecessary when deciding whether these two roads connect.
         // Neighboring polyline segments share a vertex. Project it once rather
         // than repeating wrap, radians and trigonometry for each adjoining edge.
         var ax = x(coordinates[1])
@@ -176,11 +178,11 @@ internal object RoadGrouping {
             val lengthSquared = dx * dx + dy * dy
             val t = if (lengthSquared == 0.0) 0.0
                 else (-(ax * dx + ay * dy) / lengthSquared).coerceIn(0.0, 1.0)
-            best = min(best, hypot(ax + t * dx, ay + t * dy))
+            if (hypot(ax + t * dx, ay + t * dy) <= tolerance) return true
             ax = bx
             ay = by
             index += 2
         }
-        return best
+        return false
     }
 }
