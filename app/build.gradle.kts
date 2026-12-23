@@ -122,7 +122,7 @@ dependencies {
     implementation("com.google.android.play:integrity:1.7.0")
     implementation("androidx.core:core:1.20.0")
     implementation("androidx.core:core-ktx:1.20.0")
-    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
     implementation("org.locationtech.jts:jts-core:1.20.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
