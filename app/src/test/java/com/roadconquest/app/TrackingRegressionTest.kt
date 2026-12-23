@@ -198,7 +198,7 @@ class TrackingRegressionTest {
                     latitude = 40.0; longitude = -74.0; accuracy = 5f; time = 1000L
                 })
             }
-            writerCompleted = try { writer.get(500, TimeUnit.MILLISECONDS); true }
+            writerCompleted = try { writer.get(5, TimeUnit.SECONDS); true }
                 catch (_: TimeoutException) { false }
         } finally {
             destination.endTransaction()

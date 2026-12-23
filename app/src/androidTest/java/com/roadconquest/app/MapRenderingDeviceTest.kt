@@ -1,6 +1,7 @@
 package com.roadconquest.app
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationManager
 import android.content.Intent
 import android.location.Location
@@ -16,6 +17,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.roadconquest.app.data.MatchedRoad
 import com.roadconquest.app.data.TrackingRepository
 import com.roadconquest.app.map.MapMode
@@ -45,6 +48,49 @@ import java.util.concurrent.TimeUnit
 /** Real Android/MapLibre integration, including the projection and the actual recenter button. */
 @RunWith(AndroidJUnit4::class)
 class MapRenderingDeviceTest {
+    /** Cover the app in its own task instead of relying on ActivityScenario's separate EmptyActivity task. */
+    private fun <A : Activity> withHiddenScreen(scenario: ActivityScenario<A>, action: () -> Unit) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        lateinit var target: A
+        fun await(message: String, condition: () -> Boolean) {
+            val deadline = SystemClock.elapsedRealtime() + 10_000L
+            var matched = false
+            do {
+                instrumentation.runOnMainSync { matched = condition() }
+                if (!matched) SystemClock.sleep(20)
+            } while (!matched && SystemClock.elapsedRealtime() < deadline)
+            assertTrue(message, matched)
+        }
+        scenario.onActivity { activity ->
+            target = activity
+            // RestoreActivity is opaque and passive: no import starts unless the user selects a file.
+            activity.startActivity(Intent(activity, RestoreActivity::class.java))
+        }
+        try {
+            await("The covering screen must resume and the map must stop") {
+                val cover = monitor.getActivitiesInStage(Stage.RESUMED).filterIsInstance<RestoreActivity>()
+                    .firstOrNull { it.taskId == target.taskId }
+                cover != null && monitor.getLifecycleStageOf(target) == Stage.STOPPED
+            }
+            assertEquals(Lifecycle.State.CREATED, scenario.state)
+            action()
+            assertEquals("The map must remain stopped while covered", Lifecycle.State.CREATED, scenario.state)
+        } finally {
+            instrumentation.runOnMainSync {
+                // Also close a cover that was created just before a failed lifecycle wait.
+                val covers = Stage.values().filter { it != Stage.DESTROYED }.flatMap {
+                    monitor.getActivitiesInStage(it)
+                }.filterIsInstance<RestoreActivity>().filter { it.taskId == target.taskId }
+                covers.forEach { it.finish() }
+            }
+        }
+        await("Closing the covering screen must resume the same map activity") {
+            monitor.getLifecycleStageOf(target) == Stage.RESUMED
+        }
+        assertEquals(Lifecycle.State.RESUMED, scenario.state)
+    }
+
     @Test fun hiddenTripReplayDefersProviderReloadUntilResumed() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val originalMode = Prefs.mapMode(app)
@@ -92,20 +138,20 @@ class MapRenderingDeviceTest {
                     (column.getChildAt(1) as android.widget.Button).performClick()
                 }
                 awaitTrips(1, selectedPoints = 2)
-                scenario.moveToState(Lifecycle.State.CREATED)
-                // Grow the selected drive and add another while the Trips screen is hidden.
-                repository.insertLocations(listOf(fix(firstTime + 20_000), fix(firstTime + 2_000_000), fix(firstTime + 2_010_000)))
-                scenario.onActivity { activity ->
-                    val generation = TripHistoryActivity::class.java.getDeclaredField("replayStyleGeneration")
-                        .apply { isAccessible = true }
-                    val before = generation.getInt(activity)
-                    Prefs.setMapMode(app, MapMode.NIGHT)
-                    // Exercise the same callback used by shared provider-health notifications.
-                    TripHistoryActivity::class.java.getDeclaredMethod("refreshReplayProvider")
-                        .apply { isAccessible = true }.invoke(activity)
-                    assertEquals("Hidden replay must not reload map resources", before, generation.getInt(activity))
+                withHiddenScreen(scenario) {
+                    // Grow the selected drive and add another while the Trips screen is hidden.
+                    repository.insertLocations(listOf(fix(firstTime + 20_000), fix(firstTime + 2_000_000), fix(firstTime + 2_010_000)))
+                    scenario.onActivity { activity ->
+                        val generation = TripHistoryActivity::class.java.getDeclaredField("replayStyleGeneration")
+                            .apply { isAccessible = true }
+                        val before = generation.getInt(activity)
+                        Prefs.setMapMode(app, MapMode.NIGHT)
+                        // Exercise the same callback used by shared provider-health notifications.
+                        TripHistoryActivity::class.java.getDeclaredMethod("refreshReplayProvider")
+                            .apply { isAccessible = true }.invoke(activity)
+                        assertEquals("Hidden replay must not reload map resources", before, generation.getInt(activity))
+                    }
                 }
-                scenario.moveToState(Lifecycle.State.RESUMED)
                 awaitTrips(2, selectedPoints = 3)
                 scenario.onActivity { activity ->
                     val mode = TripHistoryActivity::class.java.getDeclaredField("replayMode")
@@ -273,31 +319,35 @@ class MapRenderingDeviceTest {
             // visible. The old 16 ms visibility loop kept running for the hidden activity.
             lateinit var visibilityCheck: Runnable
             lateinit var mapHandler: Handler
+            var fixtureExpiresAt = 0L
             scenario.onActivity {
                 view.visibility = View.INVISIBLE
                 renderer.clearCurrentLocation()
                 renderer.updateCar(car.latitude, car.longitude, 15.0, LiveLocation.MAX_AGE_MS - 100L)
+                // updateCar timestamps the fix during this call; this is a safe upper bound on expiry.
+                fixtureExpiresAt = SystemClock.elapsedRealtime() + 100L
                 renderer.resumeViewport(false)
                 visibilityCheck = MapRenderer::class.java.getDeclaredField("resumeVisibilityCheck")
                     .apply { isAccessible = true }.get(renderer) as Runnable
                 mapHandler = MapRenderer::class.java.getDeclaredField("mainHandler")
                     .apply { isAccessible = true }.get(renderer) as Handler
             }
-            scenario.moveToState(Lifecycle.State.CREATED)
-            scenario.onActivity {
-                assertFalse("Hidden-map visibility polling is cancelled", mapHandler.hasCallbacks(visibilityCheck))
-                for (name in listOf("renderFog", "expirePendingRoutes", "expireLocation")) {
-                    val callback = MapRenderer::class.java.getDeclaredField(name)
-                        .apply { isAccessible = true }.get(renderer) as Runnable
-                    assertFalse("Paused map does not keep its $name timer", mapHandler.hasCallbacks(callback))
+            withHiddenScreen(scenario) {
+                scenario.onActivity {
+                    assertFalse("Hidden-map visibility polling is cancelled", mapHandler.hasCallbacks(visibilityCheck))
+                    for (name in listOf("renderFog", "expirePendingRoutes", "expireLocation")) {
+                        val callback = MapRenderer::class.java.getDeclaredField(name)
+                            .apply { isAccessible = true }.get(renderer) as Runnable
+                        assertFalse("Paused map does not keep its $name timer", mapHandler.hasCallbacks(callback))
+                    }
+                }
+                val remaining = fixtureExpiresAt - SystemClock.elapsedRealtime()
+                if (remaining > 0) SystemClock.sleep(remaining)
+                scenario.onActivity {
+                    assertFalse("A fix still expires while the map is paused", renderer.centerOnCar())
+                    view.visibility = View.VISIBLE
                 }
             }
-            SystemClock.sleep(150L)
-            scenario.onActivity {
-                assertFalse("A fix still expires while the map is paused", renderer.centerOnCar())
-                view.visibility = View.VISIBLE
-            }
-            scenario.moveToState(Lifecycle.State.RESUMED)
             scenario.onActivity { activity ->
                 MainActivity::class.java.getDeclaredMethod("stopPreviewLocation")
                     .apply { isAccessible = true }.invoke(activity)
